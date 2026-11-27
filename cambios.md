@@ -82,5 +82,16 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Manual de marca en `manual-de-marca.md` y `manual-de-marca.pdf`.
 - `supabase/version.sql`: el SQL de la columna `version` y su disparador, que antes no estaba en el repositorio.
 
+## Sesión del 27/11/2026
+- Negrita sin texto seleccionado solo pone `**` y deja el cursor adentro (ya no escribe la palabra "negrita"). La selección ya no muestra el texto duplicado en celular.
+- Se quitó el micrófono de todos los campos de texto. Queda el micrófono flotante de voz.
+- Menú móvil: Hoy, Agenda, Bitácora y Página web alineados a la izquierda.
+- Búsqueda de clientes sin tildes y por cualquier parte del nombre (`maximo`, `marcelo`) en la bitácora, presupuestos, órdenes, tableros, diagnósticos y diálogos. El select queda oculto y sincronizado.
+- Bitácora: botón + redondo, historial debajo, diálogo más ancho con texto de 300 px, editar y borrar con los íconos de la marca, fotos por entrada (Supabase, bucket `archivos`, ruta `bita/`).
+- Órdenes de trabajo: sección Visitas agrupada por día. Cada visita es una entrada de la bitácora (`ot` = id de la orden) y se anota sola.
+- Ficha de cliente: botón Tableros (lista filtrada por cliente, "Ver todos" para quitar el filtro) y Borrar cliente en el menú de tres puntos, que ahora es redondo.
+- Unifilar: se abre desde la web, sin `iniciar.bat`. Botón PDF con rótulo (obra, cliente, contacto, teléfono, dirección y fecha): se imprime con "Guardar como PDF".
+- Copias de seguridad: en Configuración, cada N días (2 por defecto, 1 a 60) se guarda una copia completa en la carpeta elegida. En la PC, elegir la carpeta de Google Drive sincronizada. No funciona en el celular (el navegador no deja elegir carpetas).
+
 ## Pendientes
 Ver `pendientes.md`.

@@ -185,7 +185,11 @@ textarea{min-height:76px;resize:vertical}
 /* Bitácora diaria */
 .bita{display:grid;gap:22px;margin-top:22px}.bita-f{margin:0 0 8px;font-size:1.05rem}.bita-f small{font-weight:500;color:var(--tinta-suave);margin-left:6px}
 .bita-it{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.bita-it+.bita-it{border-top:1px solid #eeeee9}.bita-it .grow{flex:1;min-width:0;overflow-wrap:anywhere}.bita-it small{display:block;color:var(--tinta-suave);margin-bottom:2px}.bita-it .bt-b{display:flex;gap:6px;flex:none}
-#bt-t{min-height:304px}.bt-nw{display:flex;gap:8px;align-items:center;margin-top:10px}.bt-nw[hidden]{display:none}
+.bita-top{display:flex;align-items:center;gap:14px;margin-top:10px}
+.bita-mas{width:60px;height:60px;border-radius:50%;border:0;background:var(--degradado);color:var(--carbon);font-size:2rem;line-height:1;font-weight:700;display:grid;place-items:center;padding:0;cursor:pointer;flex:none;box-shadow:0 8px 18px -6px rgba(232,140,30,.6)}
+.bita-mas:hover{filter:brightness(1.05)}
+.bita-fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.bita-fotos img{width:104px;height:104px;object-fit:cover;border-radius:10px;background:#e7e8e2}
+.bt-q{display:flex;gap:8px;align-items:center;margin:4px 0}
 .linea small{flex:none;min-width:78px;color:var(--tinta-suave)}.linea .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .precios input,.precios select{min-height:40px;width:100%}.precios td{vertical-align:middle}
 .hoy-fila .grow{flex:1;min-width:0;text-decoration:none}.hoy-fila .ttl{display:block;font-weight:700}.hoy-fila small{display:block;color:var(--tinta-suave)}
@@ -400,7 +404,12 @@ textarea[data-mk="d"]{min-height:42px}textarea[data-cbib]{min-height:120px}texta
 .pres-items .ren{grid-template-columns:1fr 225px auto;gap:15px;margin-top:18px}.pres-items textarea{min-height:150px}.pres-items .monto input{padding:1.1em .8em}
 .md-vivo{position:relative;background:#e7e8e2;border-radius:var(--r-campo);box-shadow:var(--sombra-campo)}
 .md-vivo:focus-within{background:#fff;box-shadow:var(--sombra-campo),inset 0 0 0 2px var(--naranja)}
-.md-vivo textarea{position:relative;z-index:1;display:block;background:transparent!important;box-shadow:none!important;color:transparent;caret-color:var(--tinta);line-height:1.5}
+.md-vivo textarea{position:relative;z-index:1;display:block;background:transparent!important;box-shadow:none!important;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--tinta);line-height:1.5}
+.md-vivo textarea::selection{background:rgba(232,140,30,.28);color:transparent;-webkit-text-fill-color:transparent}
+.con-sug{position:relative}
+.cli-sug{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:60;max-height:260px;overflow:auto}
+.cli-sug li{padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--tinta)}
+.cli-sug li:hover{background:#f1efe9}
 .md-ov{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:none;color:var(--tinta);padding:.55em .8em;font:inherit;line-height:1.5;border-radius:inherit}
 .md-ov b{font-weight:800}.md-ov i{font-style:italic}.md-ov u{text-decoration:underline}.md-ov .mk{color:transparent}
 .pres-items .md-ov{padding:.55em .8em}
@@ -612,7 +621,8 @@ body.con-filtros .barra-sup>.busca,body.con-filtros #b-crear{display:none!import
 @media (max-width:900px){
   main{padding-left:6px;padding-right:6px}.barra-sup{padding:6px 6px 0}
   .card{padding:10px;border-width:0;border-radius:14px}.card.barra{border-top-width:0}
-  dialog{padding:16px;width:min(640px,97vw)}.dlg-cfg{padding:0}.dlg-cfg form{padding:14px}
+  dialog{padding:16px;width:min(640px,97vw)}
+dialog.ancho-g{width:min(980px,96vw)}dialog.ancho-g #g-c textarea{min-height:300px}.dlg-cfg{padding:0}.dlg-cfg form{padding:14px}
   h1{font-size:1.45rem}.cab p{margin-top:2px}
 }
 /* Clima en la celda de la agenda: íconos de línea a la derecha */
@@ -664,6 +674,9 @@ body.con-filtros .barra-sup>.busca,body.con-filtros #b-crear{display:none!import
   .lado .pie{display:grid}
   .lado>.nav,.lado .mas .nav{flex:none;flex-direction:row;justify-content:flex-start;min-height:0;padding:.55em .85em;gap:12px;font-size:1rem;text-align:left;width:100%}
   .lado>.nav .t,.lado .mas .nav .t{display:inline}
+  /* Agenda, Bitácora, Hoy y Página web quedaban centrados: todas las opciones del panel van alineadas a la izquierda */
+  .lado>.nav,.lado .pie .nav{justify-content:flex-start!important;text-align:left!important}
+  .lado>.nav .t,.lado .pie .nav .t{flex:1 1 auto;text-align:left}
   .lado>.nav .ic{width:20px;height:20px}
   .lado .cuenta{position:static;margin-left:auto;margin-top:0}
   #b-mas{display:none}
@@ -704,6 +717,9 @@ body.con-filtros .barra-sup>.busca,body.con-filtros #b-crear{display:none!import
   .barra-ctx>.bacc{display:inline-flex;order:2!important;flex:none;width:36px;height:36px!important;min-height:36px!important;padding:0!important;justify-content:center;border-radius:50%;background:#fff;color:var(--tinta);box-shadow:none}
   .barra-ctx>.en-fila1{order:2!important;flex:none!important;margin:0!important;width:auto;overflow:visible!important}
   .bacc .ic{fill:currentColor;stroke:none;width:20px;height:20px}
+  /* Círculo perfecto: mismo ancho y alto, sin que el texto ni el borde lo achaten */
+  barra-ctx>.bacc,#barra-ctx>.bacc{width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;aspect-ratio:1/1;border-radius:50%!important;overflow:hidden}
+#barra-ctx .bc-solo-menu{display:none}
   .menu-acc{position:fixed;right:10px;z-index:60;min-width:210px;max-width:calc(100vw - 20px);background:var(--carbon);border-radius:18px;padding:8px;box-shadow:0 20px 50px -10px rgba(0,0,0,.6);display:grid;gap:2px}
   .menu-acc[hidden]{display:none}
   .menu-acc .btn{display:flex!important;align-items:center;gap:10px;width:100%;height:auto!important;min-height:44px!important;padding:.6em .9em!important;border-radius:12px!important;background:none!important;color:#e4e4de!important;box-shadow:none!important;font-size:1rem!important;font-weight:600;text-align:left;justify-content:flex-start;white-space:normal}
@@ -962,6 +978,9 @@ body.con-filtros .barra-sup>.busca,body.con-filtros #b-crear{display:none!import
     <div class="cfg-cab"><h2>Configuración</h2><button class="dlg-x" value="x" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <section class="cfg-s"><h4>Vista</h4><div class="seg" role="group" aria-label="Vista"><button type="button" data-vista="esencial">Esencial</button><button type="button" data-vista="completa">Completa</button></div></section>
     <section class="cfg-s"><h4>Textos</h4><label style="display:flex;gap:8px;align-items:center"><input style="width:auto" type="checkbox" id="cf-may"> Poner mayúscula al empezar cada oración</label></section>
+   <section class="cfg-s"><h4>Copias de seguridad</h4><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Hacer una copia cada <input type="number" id="cf-cdias" min="1" max="60" inputmode="numeric" style="width:80px"> días</label>
+   <p class="calc" id="cf-cinfo" style="margin:8px 0"></p><div class="tools" style="margin:0"><button class="btn claro" type="button" id="cf-cpick">Elegir carpeta</button><button class="btn pri" type="button" id="cf-chace">Hacer copia ahora</button></div>
+   <p class="calc" style="margin:6px 0 0">Elegí la carpeta de Google Drive de WM TEC sincronizada en esta computadora. Las copias se guardan solas mientras el sistema esté abierto.</p></section>
     <section class="cfg-s"><h4>Mi usuario</h4><div class="grid"><div><label for="cf-nombre">Nombre</label><input id="cf-nombre" autocomplete="name"></div><div><label for="cf-mail">Correo</label><input id="cf-mail" readonly></div></div></section>
     <section class="cfg-s" id="cf-usu-s"><h4>Usuarios con acceso</h4><ul class="lista" id="cf-usu"></ul>
       <div class="cfg-add"><label class="sr" for="cf-nuevo">Correo nuevo</label><input id="cf-nuevo" type="email" autocomplete="off"><button type="button" class="btn pri" id="cf-agregar">Agregar</button></div>
@@ -1101,7 +1120,27 @@ addEventListener("beforeunload",()=>{if(!tG)return;clearTimeout(tG);
   if(SB)subir(true).catch(()=>{});
   else if(API&&navigator.sendBeacon)navigator.sendBeacon("/api/datos",new Blob([JSON.stringify(D)],{type:"application/json"}))});
 const TIPO_VIEJO={"Reparar o cambiar algo":"Reparación","Instalar o poner en marcha una máquina":"Instalación","Falla de una máquina":"Falla de máquina"};
-function arrancar(){if(!D.cfg.inicioPres36){D.cfg.prox=Math.max(36,Number(D.cfg.prox)||1);D.cfg.inicioPres36=1;guardar()}sinEjemplos();ULT=JSON.stringify(D);if(!SB&&D.cfg.nombre)USR=D.cfg.nombre;D.trab.forEach(t=>{if(TIPO_VIEJO[t.tipo])t.tipo=TIPO_VIEJO[t.tipo]});addEventListener("hashchange",render);render();avisosIni()}
+/* Copias de seguridad: cada N días se guarda todo el sistema en la carpeta elegida (en la PC, la de Google Drive sincronizada).
+   La carpeta se guarda en IndexedDB; si el navegador pide permiso de nuevo, se confirma con "Hacer copia ahora". */
+function cpDb(){return new Promise((ok,no)=>{const r=indexedDB.open("wmtec",1);r.onupgradeneeded=()=>r.result.createObjectStore("k");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function cpGet(k){const db=await cpDb();return new Promise(ok=>{const q=db.transaction("k").objectStore("k").get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(undefined)})}
+async function cpSet(k,v){const db=await cpDb();return new Promise(ok=>{const tx=db.transaction("k","readwrite");tx.objectStore("k").put(v,k);tx.oncomplete=()=>ok()})}
+function cpDias(){return Math.max(1,Math.min(60,parseInt((D.cfg&&D.cfg.copiaDias)||2,10)||2))}
+async function cpInfo(){const el=document.getElementById("cf-cinfo");if(!el)return;
+  const dir=await cpGet("dir").catch(()=>null),u=Number(localStorage.getItem("wmtec_copia_ult")||0);
+  el.textContent=(dir?"Carpeta: "+dir.name:"Todavía no elegiste carpeta.")+" Última copia: "+(u?new Date(u).toLocaleString("es-AR"):"nunca")+"."}
+async function cpElegir(){if(!window.showDirectoryPicker){aviso("Este navegador no permite elegir carpetas. Usá Chrome o Edge en la computadora");return}
+  const dir=await window.showDirectoryPicker({mode:"readwrite"}).catch(()=>null);if(!dir)return;await cpSet("dir",dir);aviso("Carpeta de copias: "+dir.name);cpInfo()}
+async function cpHacer(silencio){const dir=await cpGet("dir").catch(()=>null);if(!dir){if(!silencio)aviso("Elegí primero la carpeta de copias");return false}
+  let perm=await dir.queryPermission({mode:"readwrite"});
+  if(perm!=="granted"&&!silencio)perm=await dir.requestPermission({mode:"readwrite"});
+  if(perm!=="granted"){if(!silencio)aviso("Falta permiso para escribir en la carpeta");return false}
+  try{const f=await dir.getFileHandle("copia-wmtec-"+hoy()+".json",{create:true}),w=await f.createWritable();await w.write(JSON.stringify(D));await w.close()}
+  catch(e){if(!silencio)aviso("No se pudo guardar la copia");return false}
+  localStorage.setItem("wmtec_copia_ult",String(Date.now()));cpInfo();if(!silencio)aviso("Copia guardada en "+dir.name);return true}
+async function cpRevisar(){const u=Number(localStorage.getItem("wmtec_copia_ult")||0);if(u&&Date.now()-u<cpDias()*864e5)return;await cpHacer(true)}
+function cpArranque(){setTimeout(cpRevisar,6000);setInterval(cpRevisar,3600e3)}
+function arrancar(){cpArranque();if(!D.cfg.inicioPres36){D.cfg.prox=Math.max(36,Number(D.cfg.prox)||1);D.cfg.inicioPres36=1;guardar()}sinEjemplos();ULT=JSON.stringify(D);if(!SB&&D.cfg.nombre)USR=D.cfg.nombre;D.trab.forEach(t=>{if(TIPO_VIEJO[t.tipo])t.tipo=TIPO_VIEJO[t.tipo]});addEventListener("hashchange",render);render();avisosIni()}
 /* Borra una vez los datos de ejemplo que venían cargados */
 function sinEjemplos(){if(D.cfg.sinEj)return;const cids=new Set(D.clientes.filter(c=>c.ej).map(c=>c.id));
   D.clientes=D.clientes.filter(c=>!c.ej);["diag","pres","cobros","trab","tableros"].forEach(k=>D[k]=(D[k]||[]).filter(x=>!x.ej&&!cids.has(x.cid)));
@@ -1132,7 +1171,7 @@ function mdVivo(ta){if(ta._mdv||ta.parentNode.classList.contains("con-mic"))retu
   const pinta=()=>{ov.innerHTML=mdCampo(ta.value)+"\n";ov.scrollTop=ta.scrollTop};
   ta.addEventListener("input",pinta);ta.addEventListener("change",pinta);ta.addEventListener("scroll",()=>{ov.scrollTop=ta.scrollTop});pinta()}
 const mdEn=n=>{if(!n||!n.querySelectorAll)return;if(n.matches&&n.matches("textarea:not([data-nomd])"))mdVivo(n);n.querySelectorAll("textarea:not([data-nomd])").forEach(mdVivo)};
-new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{dinerosEn(n);mdEn(n)}))).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{dinerosEn(n);mdEn(n);cliEn(n)}))).observe(document.body,{childList:true,subtree:true});
 document.readyState==="loading"?document.addEventListener("DOMContentLoaded",()=>mdEn(document.body)):mdEn(document.body);
 /* Mayúscula al empezar un texto o una oración (se apaga en Configuración). Va en captura para que la vista guarde ya el texto con mayúscula */
 document.addEventListener("input",e=>{const t=e.target;if(!t.matches||!t.matches("textarea:not([data-nomd])")||D.cfg.mayus===false)return;
@@ -1213,16 +1252,18 @@ const ptI=k=>`<i class="pt si ${k}" aria-hidden="true">${SIMB_T[k]==="$"?"$":`<s
 const TIPOLBL={con:"Contacto",tra:"Trabajo",man:"Mantenimiento",cob:"Cobro",pre:"Presupuesto",fij:"Gasto fijo"};
 
 /* pedir datos en un diálogo */
-function pedir(titulo,campos,ok,okTxt){document.getElementById("g-x").hidden=true;document.querySelector("#dlg-gen .acc").hidden=false;
-  const d=document.getElementById("dlg-gen");document.getElementById("g-t").textContent=titulo;
+function pedir(titulo,campos,ok,okTxt,opc){document.getElementById("g-x").hidden=true;document.querySelector("#dlg-gen .acc").hidden=false;
+  const d=document.getElementById("dlg-gen");document.getElementById("g-t").textContent=titulo;d.classList.toggle("ancho-g",!!(opc&&opc.ancho));
   document.getElementById("g-ok").textContent=okTxt||"Aceptar";
   document.getElementById("g-c").innerHTML=campos.map(c=>{
     const id="g_"+c.k;let inp;
-    if(c.t==="select")inp=`<select id="${id}">${opts(c.o,c.v)}</select>`;
+    if(c.t==="select")inp=`<select id="${id}"${/^Cliente/.test(c.l||"")?" data-cli":""}>${opts(c.o,c.v)}</select>`;
     else if(c.t==="area")inp=`<textarea id="${id}">${esc(c.v||"")}</textarea>`;
+    else if(c.t==="fotos")inp=`<input id="${id}" type="file" accept="image/*" multiple>`;
+    else if(c.t==="html")inp=c.h;
     else inp=`<input id="${id}" type="${c.t||"text"}" value="${esc(c.v==null?"":c.v)}"${(!c.t||c.t==="text")&&/\$|Precio|Monto|Importe|Saldo|Valor|Costo/i.test(c.l||"")?" data-dinero":""}>`;
     return `<div class="${c.w?"ancho":""}"><label for="${id}">${c.l}</label>${inp}</div>`}).join("");
-  document.getElementById("g-ok").onclick=()=>{const r={};campos.forEach(c=>r[c.k]=document.getElementById("g_"+c.k).value);d.close();ok(r)};
+  document.getElementById("g-ok").onclick=()=>{const r={};campos.forEach(c=>{const e=document.getElementById("g_"+c.k);r[c.k]=!e?null:c.t==="fotos"?e.files:e.value});d.close();ok(r)};
   d.showModal();const f=d.querySelector("input,select,textarea");f&&f.focus()}
 
 /* Diagnóstico de muestra para empezar con datos cargados */
@@ -1479,7 +1520,7 @@ function vCliente(id){
   if(esp)resumen.push(`<span>${esp} presupuesto${esp>1?"s":""} esperando respuesta</span>`);
   if(m&&!m.agendado&&m.f<h)resumen.push('<span class="rojo">Mantenimiento vencido</span>');
   
-  const bc=document.getElementById("barra-ctx");bc.hidden=false;bc.innerHTML=`<a class="btn chico pri" href="#clientes"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Clientes</a><span class="ctx-tit"><b>${esc(nomCorto(c))}</b></span>${telIco(c)}<button class="btn chico claro ico" data-a="editar" data-id="${c.id}" title="Editar" aria-label="Editar"><svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg></button>`;
+  const bc=document.getElementById("barra-ctx");bc.hidden=false;bc.innerHTML=`<a class="btn chico pri" href="#clientes"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Clientes</a><span class="ctx-tit"><b>${esc(nomCorto(c))}</b></span>${telIco(c)}<button class="btn chico claro ico" data-a="editar" data-id="${c.id}" title="Editar" aria-label="Editar"><svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg></button><button class="btn chico claro" data-a="cli-tableros" data-id="${c.id}">Tableros</button><button class="btn peligro chico bc-solo-menu" data-a="borrar" data-id="${c.id}">Borrar cliente</button>`;
   const prs=D.proy.filter(x=>x.cid===id),tbs=D.tableros.filter(t=>t.cid===id),pa=proxAct(c);
   const TABS=[["res","Resumen",0],["tp","Trabajos y presupuestos",ts.length+ps.length],["cob","Cobros",cs.length],["proy","Proyectos",prs.length],["tec","Técnico",ds.length+tbs.length]].filter(t=>["res","tp"].includes(t[0])||t[2]>0||CTAB.t===t[0]);
   if(!TABS.some(t=>t[0]===CTAB.t))CTAB.t="res";
@@ -1562,13 +1603,37 @@ function mdBar(ta){if(ta._md)return;ta._md=1;const b=document.createElement("div
   b.innerHTML=MD_B.map(x=>`<button type="button" data-md="${x[0]}" title="${x[1]}" aria-label="${x[1]}">${x[4]}</button>`).join("");(ta.parentNode.classList.contains("md-vivo")?ta.parentNode:ta).before(b);
   b.onmousedown=e=>e.preventDefault();
   b.onclick=e=>{const k=e.target.closest("[data-md]");if(!k)return;const x=MD_B.find(y=>y[0]===k.dataset.md),a=ta.selectionStart,z=ta.selectionEnd,v=ta.value;
-    if(x[3]){const sel=v.slice(a,z)||x[1].toLowerCase();ta.value=v.slice(0,a)+x[2]+sel+x[3]+v.slice(z);ta.setSelectionRange(a+x[2].length,a+x[2].length+sel.length)}
+    if(x[3]){const sel=v.slice(a,z);ta.value=v.slice(0,a)+x[2]+sel+x[3]+v.slice(z);const p=a+x[2].length;ta.setSelectionRange(p,p+sel.length)}
     else{const ini=v.lastIndexOf("\n",a-1)+1;ta.value=v.slice(0,ini)+x[2]+v.slice(ini);ta.setSelectionRange(a+x[2].length,z+x[2].length)}
     ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));ta.dispatchEvent(new Event("change",{bubbles:true}))}}
-new MutationObserver(()=>{if(REC)document.querySelectorAll("dialog textarea,#x-nota,.ot-det textarea,.cli-det textarea,.ot-notas textarea,#bt-t,.busca input:not(#q-global)").forEach(micEn);document.querySelectorAll("dialog textarea,.ot-det textarea,.cli-det textarea,.ot-notas textarea,textarea[data-bar]").forEach(mdBar)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{document.querySelectorAll("dialog textarea,.ot-det textarea,.cli-det textarea,.ot-notas textarea,textarea[data-bar]").forEach(mdBar)}).observe(document.body,{childList:true,subtree:true});
 
 /* ---- Hablarle al sistema: "cliente nuevo Juan Pérez", "gasté 20 mil de nafta", "cobré 50 mil de Frigorífico" ---- */
 const sinAc=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+/* Buscador de clientes: escribir cualquier parte del nombre, sin tildes ni mayúsculas (maximo, marcelo, ilum…).
+   Se aplica a los campos con data-lista (datalist de clientes) y a los selects con data-cli. El select queda oculto y sincronizado. */
+function coincideCli(txt,q){const t=sinAc(txt),ws=sinAc(q).split(/\s+/).filter(Boolean);return ws.every(w=>t.includes(w))}
+function cliCombo(el){
+  if(el._cc)return;el._cc=1;
+  const esSel=el.tagName==="SELECT";let inp=el;
+  if(esSel){inp=document.createElement("input");inp.type="text";inp.autocomplete="off";inp.className=el.className;inp.id=el.id+"-q";
+    const lb=el.id&&document.querySelector('label[for="'+el.id+'"]');if(lb)lb.htmlFor=inp.id;
+    el.hidden=true;el.before(inp);const cur=el.options[el.selectedIndex];inp.value=cur?cur.text:""}
+  inp.parentNode.classList.add("con-sug");
+  const items=()=>esSel?[...el.options].filter(o=>o.text.trim()).map(o=>({t:o.text,v:o.value})):
+    [...(document.getElementById(el.dataset.lista)||{options:[]}).options].map(o=>({t:o.value,v:o.value}));
+  const ul=document.createElement("ul");ul.className="cli-sug";ul.hidden=true;inp.after(ul);
+  const mostrar=()=>{const q=inp.value,xs=items().filter(i=>coincideCli(i.t,q)).sort((a,b)=>sinAc(a.t).indexOf(sinAc(q).split(/\s+/)[0])-sinAc(b.t).indexOf(sinAc(q).split(/\s+/)[0])).slice(0,8);
+    ul._xs=xs;ul.innerHTML=xs.map((it,i)=>`<li data-i="${i}">${esc(it.t)}</li>`).join("");ul.hidden=!xs.length};
+  const elegir=it=>{ul.hidden=true;if(esSel){el.value=it.v;inp.value=it.t;el.dispatchEvent(new Event("change",{bubbles:true}))}
+    else{inp.value=it.v;inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))}};
+  inp.addEventListener("input",mostrar);inp.addEventListener("focus",mostrar);
+  inp.addEventListener("keydown",e=>{if(e.key==="Escape")ul.hidden=true});
+  ul.addEventListener("mousedown",e=>{const li=e.target.closest("li");if(!li)return;e.preventDefault();elegir(ul._xs[+li.dataset.i])});
+  inp.addEventListener("blur",()=>setTimeout(()=>{ul.hidden=true;if(esSel){const cur=el.options[el.selectedIndex];inp.value=cur?cur.text:""}},150));
+}
+function cliEn(n){if(!n||!n.querySelectorAll)return;const xs=[...(n.matches?[n]:[]),...n.querySelectorAll("input[data-lista],select[data-cli]")];
+  xs.forEach(e=>{if(e.matches("input[data-lista],select[data-cli]"))cliCombo(e)})}
 const MESES_V=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],DIAS_V=["domingo","lunes","martes","miercoles","jueves","viernes","sabado"];
 function montoVoz(t){let m=t.match(/(\d+(?:[.,]\d+)?)\s*(mil|lucas?|millon(?:es)?|palos?)\b/);
   if(m)return Math.round(parseFloat(m[1].replace(",","."))*(/^mil$|^luca/.test(m[2])?1e3:1e6));
@@ -1681,7 +1746,7 @@ function cuentaMas(){cuentaCampana();const h=hoy(),n=D.cobros.filter(c=>pendient
 /* ---- Configuración: mi usuario y usuarios con acceso (tabla "permitidos") ---- */
 let USUARIOS=null,MIMAIL="";
 function abrirCfg(){const d=document.getElementById("menu-cfg"),$=id=>document.getElementById(id);
-  $("cf-nombre").value=USR;$("cf-mail").value=MIMAIL||"";$("cf-mail").parentNode.hidden=!MIMAIL;$("cf-comb").value=dineroTxt(D.cfg.comb==null?20000:D.cfg.comb);$("cf-may").checked=D.cfg.mayus!==false;
+  $("cf-nombre").value=USR;$("cf-mail").value=MIMAIL||"";$("cf-mail").parentNode.hidden=!MIMAIL;$("cf-comb").value=dineroTxt(D.cfg.comb==null?20000:D.cfg.comb);$("cf-may").checked=D.cfg.mayus!==false;$("cf-cdias").value=cpDias();cpInfo();
   $("cf-usu-s").hidden=!SB;pintarUsu();if(!d.open)d.showModal()}
 function pintarUsu(){const ul=document.getElementById("cf-usu");if(!SB||!ul)return;
   if(!USUARIOS){ul.innerHTML='<li class="vacio">Cargando…</li>';cargarUsu();return}
@@ -1694,6 +1759,8 @@ document.getElementById("cf-nombre").onchange=e=>{const v=e.target.value.trim().
   else{D.cfg.nombre=v;guardar()}};
 document.getElementById("cf-comb").onchange=e=>{D.cfg.comb=num(e.target.value);guardar()};
 document.getElementById("cf-may").onchange=e=>{D.cfg.mayus=e.target.checked;guardar()};
+document.getElementById("cf-cdias").onchange=e=>{D.cfg.copiaDias=Math.max(1,Math.min(60,parseInt(e.target.value,10)||2));e.target.value=D.cfg.copiaDias;guardar()};
+document.getElementById("cf-cpick").onclick=cpElegir;document.getElementById("cf-chace").onclick=()=>cpHacer(false);
 document.getElementById("cf-agregar").onclick=()=>{const i=document.getElementById("cf-nuevo"),m=i.value.trim().toLowerCase();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){aviso("Ese correo no es válido");i.focus();return}
   SB.from("permitidos").insert({email:m}).then(({error})=>{if(error){aviso(/duplicate/i.test(error.message)?"Ese correo ya tiene acceso":"No se pudo agregar");return}i.value="";aviso("Usuario agregado");USUARIOS=null;pintarUsu()})};
@@ -1768,20 +1835,56 @@ const bitaDia=f=>{const [y,m,d]=f.split("-").map(Number),h=hoy(),dt=new Date(y,m
 function vBitacora(){
   const B=(D.bita||[]).slice().sort((a,b)=>a.f===b.f?(a.ts||0)-(b.ts||0):(a.f<b.f?1:-1)),por=[];
   B.forEach(x=>{const g=por[por.length-1];if(g&&g.f===x.f)g.it.push(x);else por.push({f:x.f,it:[x]})});
-  const cls=D.clientes.slice().sort((x,y)=>nom(x).localeCompare(nom(y)));
-  const fila=x=>{const c=x.cid&&cli(x.cid),q=[c?`<a href="#cliente/${c.id}">${esc(nom(c))}</a>`:x.cn?esc(x.cn):"",x.u?esc(x.u):""].filter(Boolean).join(" · ");
-    return `<div class="bita-it"><div class="grow">${q?`<small>${q}</small>`:""}<div class="md-in">${md(x.t)}</div></div><div class="bt-b"><button class="btn chico claro ico" data-a="bita-ed" data-id="${x.id}" title="Editar" aria-label="Editar"><svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg></button><button class="btn chico claro ico" data-a="bita-del" data-id="${x.id}" title="Quitar" aria-label="Quitar">×</button></div></div>`};
+  const fila=x=>{const c=x.cid&&cli(x.cid),o=x.ot&&D.trab.find(y=>y.id===x.ot),q=[o?`<a href="#ot/${o.id}">${esc(o.ot||"O.T.")} · visita</a>`:"",c?`<a href="#cliente/${c.id}">${esc(nom(c))}</a>`:x.cn?esc(x.cn):"",x.u?esc(x.u):""].filter(Boolean).join(" · ");
+    return `<div class="bita-it"><div class="grow">${q?`<small>${q}</small>`:""}<div class="md-in">${md(x.t)}</div>${fotosBita(x)}</div><div class="bt-b"><button class="btn chico claro ico" data-a="bita-ed" data-id="${x.id}" title="Editar" aria-label="Editar"><svg class="ic" aria-hidden="true"><use href="#i-lapiz"/></svg></button><button class="btn chico peligro ico-eliminar" data-a="bita-del" data-id="${x.id}" title="Borrar" aria-label="Borrar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button></div></div>`};
   V.innerHTML=`<div class="cab"><div><h1>Bitácora</h1></div></div>
-  <section class="card barra"><h2>Qué hicimos</h2>
-   <div class="grid" style="margin-top:12px"><div><label for="bt-f">Fecha</label><input id="bt-f" type="date" value="${hoy()}"></div><div><label for="bt-c">Cliente (opcional)</label><input id="bt-c" list="bt-cl" autocomplete="off"><datalist id="bt-cl">${cls.map(c=>`<option value="${esc(nom(c))}">`).join("")}</datalist></div></div>
-   <label class="bt-nw" id="bt-nw" hidden><input type="checkbox" id="bt-nc" style="width:auto"> <span></span></label>
-   <div class="ancho" style="margin-top:12px"><label for="bt-t">Qué se hizo</label><textarea id="bt-t" data-bar></textarea></div>
-   <div class="tools" style="margin-top:12px"><button class="btn pri" data-a="bita-add">+ Añadir</button></div></section>
+  <div class="bita-top"><button class="bita-mas" type="button" data-a="bita-nueva" aria-label="Añadir entrada" title="Añadir entrada">+</button><span class="calc">Lo que hicimos cada día, con cliente y fotos.</span></div>
   <div class="bita">${por.map(g=>`<section><h2 class="bita-f">${bitaDia(g.f)}</h2><div class="card barra">${g.it.map(fila).join("")}</div></section>`).join("")||'<p class="vacio">Todavía no hay nada anotado.</p>'}</div>`;
-  const ci=V.querySelector("#bt-c"),nw=V.querySelector("#bt-nw");
-  ci.oninput=()=>{const v=ci.value.trim(),hay=!v||cliPorNom(v);nw.hidden=!!hay;if(!hay)nw.querySelector("span").textContent="Agregar «"+v+"» como cliente nuevo"};
-  V.querySelector("#bt-t").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();acc("bita-add")}};
+  firmarArch();
 }
+/* Fotos de una entrada de bitácora (o de una visita a una orden) */
+function fotosBita(x){return (x.fotos||[]).length?`<div class="bita-fotos">${x.fotos.map(f=>f.src?`<img src="${f.src}" alt="Foto de la bitácora">`:`<img data-path="${f.p}" alt="Foto de la bitácora" loading="lazy">`).join("")}</div>`:""}
+/* Visitas de una orden de trabajo: cada visita es una entrada de la bitácora, agrupada por día */
+function otVisitasHtml(t){
+  const vs=(D.bita||[]).filter(b=>b.ot===t.id).sort((a,b)=>a.f===b.f?(a.ts||0)-(b.ts||0):(a.f<b.f?-1:1));
+  if(!vs.length)return '<p class="vacio">Todavía no hay visitas. Cada vez que vuelvas a la obra, sumá una visita: se anota sola en la bitácora.</p>';
+  const dias=[];vs.forEach(v=>{const g=dias[dias.length-1];if(g&&g.f===v.f)g.it.push(v);else dias.push({f:v.f,it:[v]})});
+  const bt=(a,tx,x)=>`<button class="btn chico claro ico" data-a="${a}" data-id="${x}" title="${tx}" aria-label="${tx}"><svg class="ic" aria-hidden="true">${a==="bita-ed"?'<use href="#i-lapiz"/>':'<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/>'}</svg></button>`;
+  return dias.map((g,i)=>`<div class="ot-dia"><h3 class="bita-f">Día ${i+1} · ${bitaDia(g.f)}</h3>${g.it.map((v,j)=>`<div class="bita-it"><div class="grow"><small>Visita ${j+1}</small><div class="md-in">${md(v.t)}</div>${fotosBita(v)}</div><div class="bt-b">${bt("bita-ed","Editar",v.id)}<button class="btn chico peligro ico-eliminar" data-a="bita-del" data-id="${v.id}" title="Borrar" aria-label="Borrar"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button></div></div>`).join("")}</div>`).join("")
+}
+/* Campos del diálogo de la bitácora (alta y edición) */
+function bitaCampos(x){
+  const c=x&&x.cid&&cli(x.cid),sin="— Sin cliente —",fotos=(x&&x.fotos)||[];
+  const ops=[sin].concat(x&&x.cn&&!c?[x.cn]:[],D.clientes.slice().sort((p,q)=>nom(p).localeCompare(nom(q))).map(nom));
+  const quitar=fotos.length?[{k:"q",l:"Fotos guardadas (marcá las que querés quitar)",t:"html",h:fotos.map((f,i)=>`<label class="bt-q"><input type="checkbox" data-quitar="${f.id}" style="width:auto"> Quitar foto ${i+1}</label>`).join("")}]:[];
+  return [{k:"f",l:"Fecha",t:"date",v:x?x.f:hoy()},
+    {k:"c",l:"Cliente",t:"select",o:ops,v:x?(c?nom(c):x.cn||sin):sin},
+    {k:"t",l:"Qué se hizo",t:"area",w:1,v:x?x.t:""}].concat(quitar,[{k:"fo",l:"Agregar fotos",t:"fotos",w:1}])
+}
+/* Guarda una entrada nueva (x=null) o edita una existente; las fotos nuevas se suben a Supabase (o quedan en el dato si no hay conexión) */
+async function bitaGuardar(x,r,ot){
+  if(!r.t||!r.t.trim()){aviso("Escribí qué se hizo");return}
+  const sin="— Sin cliente —",txt=r.t.trim(),eleccion=r.c||sin;
+  let c=eleccion===sin?null:D.clientes.find(y=>nom(y)===eleccion);
+  if(eleccion!==sin&&!c&&!(x&&x.cn===eleccion)){
+    if(confirm("¿Agregar «"+eleccion+"» como cliente nuevo?")){c={id:uid(),nombre:eleccion,empresa:"",tel:"",mail:"",rubro:"Otro",origen:"",zona:"",cuit:"",colab:"",etapa:"nueva",prox:"",proxm:"",notas:"",hist:[]};log(c,"Cliente creado desde la bitácora");D.clientes.push(c)}
+  }
+  if(!x){x={id:uid(),f:r.f||hoy(),ts:Date.now(),t:"",cid:"",cn:"",u:USR||"",fotos:[],ot:ot||""};(D.bita=D.bita||[]).push(x)}
+  (x.fotos||[]).filter(f=>document.querySelector('[data-quitar="'+f.id+'"]:checked')).forEach(f=>bitaQuitarFoto(x,f.id));
+  x.f=r.f||x.f;x.t=txt;x.cid=c?c.id:"";x.cn=c?"":(eleccion===sin?"":eleccion);
+  guardar();render();
+  if(r.fo&&r.fo.length){const n=await bitaSubirFotos(x,[...r.fo]);if(n){guardar();render();aviso(n+(n>1?" fotos cargadas":" foto cargada"))}}
+}
+async function bitaSubirFotos(x,fs){
+  x.fotos=x.fotos||[];let ok=0;
+  for(const f of fs){if(!/^image\//.test(f.type))continue;const b=await achicar(f),id=uid();
+    if(!SB){const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});x.fotos.push({id,src});ok++;continue}
+    const p="bita/"+x.id+"/"+id+".jpg";const {error}=await SB.storage.from("archivos").upload(p,b,{contentType:"image/jpeg"});
+    if(error){aviso("No se pudo subir "+f.name);continue}
+    x.fotos.push({id,p});ok++}
+  return ok
+}
+function bitaQuitarFoto(x,id){const f=(x.fotos||[]).find(y=>y.id===id);if(!f)return;x.fotos=x.fotos.filter(y=>y!==f);if(SB&&f.p)SB.storage.from("archivos").remove([f.p])}
 function vColabs(){
   V.innerHTML=`<div class="cab"><div><h1>Colaboradores</h1></div><button class="btn pri" data-a="nuevocolab">+ Nuevo colaborador</button></div>
   <div class="tabla-w"><table class="t"><thead><tr><th>Colaborador</th><th>Rol</th><th>Contacto</th><th class="num">Clientes</th><th class="num">Facturado</th></tr></thead><tbody>${D.colabs.map(x=>{const cs=D.clientes.filter(c=>c.colab===x.id);return `<tr><td><a href="#colab/${x.id}">${esc(x.nombre)}</a><br><small>${esc(x.empresa||"")}</small></td><td>${esc(x.rol||"")}</td><td>${esc(x.tel||"—")}${x.mail?"<br><small>"+esc(x.mail)+"</small>":""}</td><td class="num">${cs.length}</td><td class="num">${fmt(cs.reduce((a,c)=>a+facturado(c.id),0))}</td></tr>`}).join("")||`<tr><td colspan="5"><div class="vacio">Todavía no hay colaboradores. Cargá a quien te trae trabajo (un arquitecto, un administrador, una empresa).</div></td></tr>`}</tbody></table></div>`;
@@ -1872,7 +1975,7 @@ function vPresS(p){
   if((p.materiales||[]).some(r=>/\n/.test(r.d||""))){p.materiales=p.materiales.flatMap(r=>{const ls=String(r.d||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);return ls.length>1?ls.map((d,k)=>({d,m:k?"":r.m})):[r]});guardar()}
   const c=cli(p.cid),f=n=>fmt(n),bib=bibCond(),sel=condSelDe(p);
   V.innerHTML=`<div class="cab"><div><p><a href="#presupuestos"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Presupuestos</a></p><h1>Presupuesto ${p.num}</h1><p>${esc(nom(c))}</p></div><div class="tools" style="margin:0"><a class="btn pri" href="#presdoc/${p.id}">Ver documento</a>${p.estado==="borrador"?`<button class="btn claro" data-a="pres-enviar" data-id="${p.id}">Marcar como enviado</button>`:""}${p.estado==="enviado"?`<button class="btn wsp" data-a="pres-aceptar" data-id="${p.id}">Aceptado</button><button class="btn peligro chico" data-a="pres-rechazar" data-id="${p.id}">Rechazado</button>`:""}<button aria-label="Borrar" title="Borrar" class="btn peligro chico ico-eliminar" data-a="borrarpres" data-id="${p.id}"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button></div></div>
-  <section class="card barra"><div class="grid"><div><label for="p-cid">Cliente</label><input id="p-cid" class="cliente-autocomplete" data-cliente-buscar="1" list="pres-clientes" autocomplete="off" placeholder="Escribí para buscar un cliente" value="${esc(nom(cli(p.cid)))}"><datalist id="pres-clientes">${D.clientes.slice().sort((a,b)=>nom(a).localeCompare(nom(b))).map(x=>`<option value="${esc(nom(x))}"></option>`).join("")}</datalist></div><div><label for="p-num">N°</label><input id="p-num" data-p="num" value="${esc(p.num)}"></div><div><label for="p-fecha">Fecha</label><input id="p-fecha" type="date" data-p="fecha" value="${esc(p.fecha)}"></div><div><label for="p-est">Estado</label><select id="p-est" data-p="estado">${Object.keys(EST_PRES).map(k=>`<option value="${k}"${k===p.estado?" selected":""}>${EST_PRES[k]}</option>`).join("")}</select></div><div><label for="p-tit">Trabajo</label><input id="p-tit" data-p="titulo" list="p-tit-l" autocomplete="off" value="${esc(p.titulo||"")}" placeholder="Instalación, Reparación…"><datalist id="p-tit-l">${TIPOS_TRAB.map(t=>`<option value="${t}">`).join("")}</datalist></div></div></section>
+  <section class="card barra"><div class="grid"><div><label for="p-cid">Cliente</label><input id="p-cid" class="cliente-autocomplete" data-cliente-buscar="1" data-lista="pres-clientes" autocomplete="off" placeholder="Escribí para buscar un cliente" value="${esc(nom(cli(p.cid)))}"><datalist id="pres-clientes">${D.clientes.slice().sort((a,b)=>nom(a).localeCompare(nom(b))).map(x=>`<option value="${esc(nom(x))}"></option>`).join("")}</datalist></div><div><label for="p-num">N°</label><input id="p-num" data-p="num" value="${esc(p.num)}"></div><div><label for="p-fecha">Fecha</label><input id="p-fecha" type="date" data-p="fecha" value="${esc(p.fecha)}"></div><div><label for="p-est">Estado</label><select id="p-est" data-p="estado">${Object.keys(EST_PRES).map(k=>`<option value="${k}"${k===p.estado?" selected":""}>${EST_PRES[k]}</option>`).join("")}</select></div><div><label for="p-tit">Trabajo</label><input id="p-tit" data-p="titulo" list="p-tit-l" autocomplete="off" value="${esc(p.titulo||"")}" placeholder="Instalación, Reparación…"><datalist id="p-tit-l">${TIPOS_TRAB.map(t=>`<option value="${t}">`).join("")}</datalist></div></div></section>
   <section class="card barra pres-items" style="margin-top:18px"><h2>Presupuesto</h2><div class="rens">${p.items.map((r,i)=>`<div class="ren"><textarea data-ri="${i}" data-rk="d" aria-label="Descripción" data-md>${esc(r.d)}</textarea><div class="monto"><label class="sr" for="m${i}">Importe</label><div class="precio-pesos"><span aria-hidden="true">$</span><input id="m${i}" data-ri="${i}" data-rk="m" inputmode="numeric" data-dinero value="${esc(r.m)}"></div></div>${p.items.length>1?`<button title="Quitar" class="btn chico peligro ico-eliminar" data-a="pres-delren" data-id="${p.id}" data-i="${i}" aria-label="Quitar renglón"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button>`:""}</div>`).join("")}</div>
    <div class="tools" style="margin-top:12px"><button class="btn chico claro" data-a="pres-addren" data-id="${p.id}">+ Agregar renglón</button><button class="btn chico claro" data-a="pres-delista" data-id="${p.id}">+ Desde la lista de precios</button></div>
    <div class="tot-ed"><div><label for="p-desc">Descuento (%)</label><input id="p-desc" data-p="desc" inputmode="numeric" data-pct value="${esc(p.desc||0)}"></div><div class="res"><span>Subtotal <b id="t-sub"></b></span><span id="t-dd">Descuento <b id="t-desc"></b></span><span class="gr">Total <b id="t-tot"></b></span></div></div></section>
@@ -1927,7 +2030,7 @@ function vPres(id){
   migrarPres(p);return vPresS(p);
   const c=cli(p.cid),ed=p.estado==="borrador";
   V.innerHTML=`<div class="cab"><div><p><a href="#presupuestos"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Presupuestos</a></p><h1>Presupuesto ${p.num}</h1><p>${esc(nom(c))}</p></div><div class="tools" style="margin:0"><a class="btn pri" href="#presdoc/${p.id}">Ver documento</a>${p.estado==="borrador"?`<button class="btn claro" data-a="pres-enviar" data-id="${p.id}">Marcar como enviado</button>`:""}${p.estado==="enviado"?`<button class="btn wsp" data-a="pres-aceptar" data-id="${p.id}">Aceptado</button><button class="btn peligro chico" data-a="pres-rechazar" data-id="${p.id}">Rechazado</button>`:""}<button aria-label="Borrar" title="Borrar" class="btn peligro chico ico-eliminar" data-a="borrarpres" data-id="${p.id}"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button></div></div>
-  <section class="card barra"><div class="grid"><div><label for="p-cid">Cliente</label><input id="p-cid" class="cliente-autocomplete" data-cliente-buscar="1" list="pres-clientes" autocomplete="off" placeholder="Escribí para buscar un cliente" value="${esc(nom(cli(p.cid)))}"><datalist id="pres-clientes">${D.clientes.slice().sort((a,b)=>nom(a).localeCompare(nom(b))).map(x=>`<option value="${esc(nom(x))}"></option>`).join("")}</datalist></div><div><label for="p-fecha">Fecha</label><input id="p-fecha" type="date" data-p="fecha" value="${esc(p.fecha)}"></div><div><label for="p-val">Validez (días)</label><input id="p-val" data-p="validez" inputmode="numeric" value="${esc(p.validez)}"></div><div><label for="p-est">Estado</label><select id="p-est" data-p="estado">${Object.keys(EST_PRES).map(k=>`<option value="${k}"${k===p.estado?" selected":""}>${EST_PRES[k]}</option>`).join("")}</select></div>
+  <section class="card barra"><div class="grid"><div><label for="p-cid">Cliente</label><input id="p-cid" class="cliente-autocomplete" data-cliente-buscar="1" data-lista="pres-clientes" autocomplete="off" placeholder="Escribí para buscar un cliente" value="${esc(nom(cli(p.cid)))}"><datalist id="pres-clientes">${D.clientes.slice().sort((a,b)=>nom(a).localeCompare(nom(b))).map(x=>`<option value="${esc(nom(x))}"></option>`).join("")}</datalist></div><div><label for="p-fecha">Fecha</label><input id="p-fecha" type="date" data-p="fecha" value="${esc(p.fecha)}"></div><div><label for="p-val">Validez (días)</label><input id="p-val" data-p="validez" inputmode="numeric" value="${esc(p.validez)}"></div><div><label for="p-est">Estado</label><select id="p-est" data-p="estado">${Object.keys(EST_PRES).map(k=>`<option value="${k}"${k===p.estado?" selected":""}>${EST_PRES[k]}</option>`).join("")}</select></div>
    <div class="ancho"><label for="p-tit">Título del trabajo</label><input id="p-tit" data-p="titulo" value="${esc(p.titulo)}"></div><div class="ancho"><label for="p-obj">El objetivo</label><textarea id="p-obj" data-p="objetivo">${esc(p.objetivo)}</textarea></div></div></section>
   <section class="card barra" style="margin-top:18px"><h2>Qué incluye</h2><textarea data-p="incluye" aria-label="Qué incluye" style="min-height:130px">${esc(p.incluye)}</textarea></section>
   <section class="card barra" style="margin-top:18px"><h2>Etapas</h2><textarea data-p="etapas" aria-label="Etapas">${esc(p.etapas)}</textarea></section>
@@ -2003,7 +2106,7 @@ function nuevoProy(cid,cv,tv){
     const tx="Nuevo proyecto"+(t?": "+t:"");log(c,tx);
     (D.bita=D.bita||[]).push({id:uid(),f:hoy(),ts:Date.now(),t:tx,cid:c.id,cn:"",u:USR||""});
     guardar();location.hash="#proy/"+p.id},"Crear");
-  const i=document.getElementById("g_cn");i.setAttribute("list","g-cl");i.setAttribute("autocomplete","off");
+  const i=document.getElementById("g_cn");i.dataset.lista="g-cl";i.setAttribute("autocomplete","off");
   const dl=document.createElement("datalist");dl.id="g-cl";dl.innerHTML=D.clientes.map(c=>`<option value="${esc(nom(c))}">`).join("");i.after(dl);if(!i.value){i.focus()}else document.getElementById("g_titulo").focus()}
 /* ---- Proyectos: estimación global (tarea, material, proveedor, cotización, costo) ---- */
 const totCot=p=>(p.filas||[]).reduce((s,r)=>s+num(r.cot),0), totCos=p=>(p.filas||[]).reduce((s,r)=>s+num(r.cos),0);
@@ -2014,7 +2117,7 @@ function vProyectos(){
 function vProy(id){
   const p=D.proy.find(x=>x.id===id);if(!p){location.hash="#proyectos";return}
   V.innerHTML=`<div class="cab"><div><p><a href="#proyectos"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Proyectos</a></p><h1>Proyecto</h1><p>${esc(nom(cli(p.cid)))}</p></div><div class="tools" style="margin:0"><a class="btn pri" href="#proydoc/${p.id}">Ver documento</a><button class="btn peligro chico" data-a="borrarproy" data-id="${p.id}">Borrar</button></div></div>
-  <section class="card barra"><div class="grid"><div class="ancho"><label for="y-tit">Título del proyecto</label><input id="y-tit" data-y="titulo" value="${esc(p.titulo)}" placeholder="Ampliación de sistema de videovigilancia"></div><div><label for="y-cid">Cliente</label><select id="y-cid" data-y="cid">${D.clientes.map(x=>`<option value="${x.id}"${x.id===p.cid?" selected":""}>${esc(nom(x))}</option>`).join("")}</select></div><div><label for="y-fecha">Fecha</label><input id="y-fecha" type="date" data-y="fecha" value="${esc(p.fecha)}"></div></div></section>
+  <section class="card barra"><div class="grid"><div class="ancho"><label for="y-tit">Título del proyecto</label><input id="y-tit" data-y="titulo" value="${esc(p.titulo)}" placeholder="Ampliación de sistema de videovigilancia"></div><div><label for="y-cid">Cliente</label><select id="y-cid" data-y="cid" data-cli>${D.clientes.map(x=>`<option value="${x.id}"${x.id===p.cid?" selected":""}>${esc(nom(x))}</option>`).join("")}</select></div><div><label for="y-fecha">Fecha</label><input id="y-fecha" type="date" data-y="fecha" value="${esc(p.fecha)}"></div></div></section>
   <section class="card barra precios" style="margin-top:18px"><div class="tabla-w"><table class="t"><thead><tr><th>Tarea</th><th>Material</th><th>Proveedor</th><th>Cotización</th><th>Costo</th><th>Notas</th><th></th></tr></thead><tbody>${p.filas.map((r,i)=>`<tr>
     <td><textarea data-fi="${i}" data-fk="t" aria-label="Tarea" style="min-height:52px">${esc(r.t)}</textarea></td>
     <td><textarea data-fi="${i}" data-fk="m" aria-label="Material" style="min-height:52px">${esc(r.m)}</textarea></td>
@@ -2067,26 +2170,41 @@ function vCobros(){
 let tabTimer=null,tabUlt="";
 const TAB_KEY="ole-editor";
 const contarTab=t=>{const e=(t.diagrama||{}).elements,u=Array.isArray(e)?e.length:e?Object.keys(e).length:0;return u+(window.Frente?Frente.contar(t):0)};
+var TBF=null;/* cliente cuyos tableros se muestran (desde la ficha del cliente); null = todos */
 function vTableros(){tabModo="frente";
-  const l=D.tableros.slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
-  V.innerHTML=`<div class="cab"><div><h1>Tableros</h1></div><button class="btn pri" data-a="nuevotab">+ Nuevo tablero</button></div>
+  const l=D.tableros.filter(t=>!TBF||t.cid===TBF).slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
+  V.innerHTML=`<div class="cab"><div><h1>Tableros</h1>${TBF?`<p>Tableros de ${esc(nomCorto(cli(TBF))||"el cliente")} · <button class="btn chico claro" data-a="tb-todos">Ver todos</button></p>`:""}</div><button class="btn pri" data-a="nuevotab">+ Nuevo tablero</button></div>
   <div class="tabla-w"><table class="t"><thead><tr><th>Tablero</th><th>Cliente</th><th>Modificado</th><th class="num">Elementos</th><th></th></tr></thead><tbody>${l.map(t=>`<tr><td><a href="#tablero/${t.id}" data-frente="1">${esc(t.nombre)}</a></td><td>${t.cid?`<a href="#cliente/${t.cid}">${esc(nomCorto(cli(t.cid)))}</a>`:"—"}</td><td>${fecha(t.fecha)}</td><td class="num">${contarTab(t)}</td><td class="num"><a class="btn chico pri" href="#tablero/${t.id}">Abrir</a></td></tr>`).join("")||'<tr><td colspan="5"><div class="vacio">Todavía no diseñaste ningún tablero.</div></td></tr>'}</tbody></table></div>`;
 }
 let tabModo="frente",frenteApi=null;
+/* PDF del unifilar con rótulo arriba (obra, cliente, contacto, teléfono, dirección y fecha). Se imprime con "Guardar como PDF". */
+function tbPdf(t){
+  const fr=V.querySelector(".tab-frame"),doc=fr&&fr.contentDocument;
+  const area=s=>{const r=s.getBoundingClientRect();return r.width*r.height};
+  const svg=doc&&[...doc.querySelectorAll("svg")].filter(s=>s.getBoundingClientRect().width>200).sort((a,b)=>area(b)-area(a))[0];
+  if(!svg){aviso("Dibujá el esquema en la pestaña Unifilar antes de exportar");return}
+  const c=t.cid&&cli(t.cid),rot=[["Obra",t.nombre],["Cliente",c?nom(c):""],["Contacto",c?c.nombre:""],["Teléfono",c?c.tel:""],["Dirección",c?c.zona:""],["Fecha",fecha(hoy())]].filter(x=>x[1]);
+  const w=window.open("","_blank");if(!w){aviso("El navegador bloqueó la ventana del PDF");return}
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(t.nombre)} · Unifilar</title><style>@page{size:A4 landscape;margin:10mm}body{margin:0;font-family:Arial,sans-serif;color:#222}
+  .rot{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 18px;border:1.5px solid #222;padding:8px 12px;margin-bottom:10px}
+  .rot b{display:block;font-size:10px;text-transform:uppercase;color:#555}.rot span{font-size:14px;font-weight:700}
+  h1{font-size:16px;margin:0 0 8px}svg{width:100%;height:auto;max-height:170mm}</style></head><body>
+  <h1>Esquema unifilar · WM TEC</h1><div class="rot">${rot.map(([k,v])=>`<div><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("")}</div>${new XMLSerializer().serializeToString(svg)}
+  <script>window.onload=()=>setTimeout(()=>print(),250)<\/script></body></html>`);w.document.close()}
 function vTablero(id){
   const t=D.tableros.find(x=>x.id===id);if(!t){location.hash="#tableros";return}
-  const IB = {exp: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/>', imp: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>', del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>'};
+  const IB = {exp: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/>', imp: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>', del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>'};
   const ib = (id, ic, tip, cls, extra) => `<button type="button" class="ibtn${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""} data-tip="${tip}" aria-label="${tip}"${extra || ""}><svg viewBox="0 0 24 24" aria-hidden="true">${IB[ic]}</svg></button>`;
-  const cab=`<div class="tb-top no-print"><a class="btn chico claro" href="#tableros" data-tip="Volver a la lista de tableros"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tableros</a><label class="sr" for="tb-n">Nombre</label><input id="tb-n" class="tb-nom" value="${esc(t.nombre)}"><label class="sr" for="tb-c">Cliente</label><select id="tb-c"><option value="">— Sin cliente —</option>${cliOpts(t.cid)}</select>
+  const cab=`<div class="tb-top no-print"><a class="btn chico claro" href="#tableros" data-tip="Volver a la lista de tableros"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tableros</a><label class="sr" for="tb-n">Nombre</label><input id="tb-n" class="tb-nom" value="${esc(t.nombre)}"><label class="sr" for="tb-c">Cliente</label><select id="tb-c" data-cli><option value="">— Sin cliente —</option>${cliOpts(t.cid)}</select>
   <div class="seg seg-chico" role="tablist"><button role="tab" class="${tabModo==="frente"?"on":""}" data-tabmodo="frente" data-tip="Dibujo del frente con rieles y dispositivos">Frente</button><button role="tab" class="${tabModo==="unifilar"?"on":""}" data-tabmodo="unifilar" data-tip="Esquema unifilar">Unifilar</button></div><span class="grow"></span>
-  ${tabModo==="frente"?ib("tb-exp","exp","Exportar imagen (SVG)")+ib("","imp","Imprimir",""," onclick=\"window.print()\""):""}${ib("","del","Borrar el tablero","rojo",` data-a="borrartab" data-id="${t.id}"`)}</div>`;
+  ${tabModo==="frente"?ib("tb-exp","exp","Exportar imagen (SVG)")+ib("","imp","Imprimir",""," onclick=\"window.print()\""):""}${tabModo==="unifilar"?ib("tb-pdf","pdf","Exportar a PDF con rótulo"):""}${ib("","del","Borrar el tablero","rojo",` data-a="borrartab" data-id="${t.id}"`)}</div>`;
   frenteApi=null;
   if(tabModo==="frente"){
     V.innerHTML=cab+'<div id="frente-box"></div>';
     frenteApi=Frente.montar(V.querySelector("#frente-box"),t,()=>{t.fecha=hoy();guardar()});
     const ex=V.querySelector("#tb-exp");if(ex)ex.onclick=()=>frenteApi.exportar();
   }else{
-    if(!API){V.innerHTML=cab+'<div class="vacio">El esquema unifilar funciona abriendo el sistema con iniciar.bat.</div>'}
+    if(!/^https?:$/.test(location.protocol)){V.innerHTML=cab+'<div class="vacio">El esquema unifilar necesita abrir el sistema desde la web o desde iniciar.bat, no desde un archivo suelto.</div>'}
     else{
       try{
         if(t.diagrama)localStorage.setItem(TAB_KEY,JSON.stringify({state:{diagram:t.diagrama,activeTool:"select",placeKind:null,lastPlaceKind:null},version:2}));else localStorage.removeItem(TAB_KEY);
@@ -2095,6 +2213,7 @@ function vTablero(id){
       tabUlt=t.diagrama?JSON.stringify(t.diagrama):"";
       V.innerHTML=cab+`<iframe class="tab-frame" src="tableros/index.html" title="Esquema unifilar"></iframe>
       <p class="calc" style="margin-top:8px">Editor sldeditor (licencia MIT). Símbolos de QElectroTech (licencia CC BY 3.0).</p>`;
+      const pd=V.querySelector("#tb-pdf");if(pd)pd.onclick=()=>tbPdf(t);
       tabTimer=setInterval(()=>{
         if(ruta().r!=="tablero"||tabModo!=="unifilar"){clearInterval(tabTimer);return}
         try{const raw=localStorage.getItem(TAB_KEY);if(!raw)return;const d=JSON.parse(raw).state.diagram;if(!d)return;const j=JSON.stringify(d);if(j!==tabUlt){tabUlt=j;t.diagrama=d;t.fecha=hoy();guardar()}}catch(e){}
@@ -2158,8 +2277,10 @@ function vOT(id){const t=D.trab.find(x=>x.id===id);if(!t){location.hash="#trabaj
   V.innerHTML=`
   <ol class="pasos">${PASOS.map(([k,n])=>{const x=s[k],cur=act&&act[0]===k;return `<li class="${x.ok?"ok":""}${x.no?" no":""}${cur?" cur":""}"><i data-paso="${k}" title="Clic: hecho · clic derecho: no lleva" aria-label="${n}">${x.no?'<b class="x">&#10005;</b>':x.ok?'<svg class="ic"><use href="#i-ok"/></svg>':""}</i><div class="grow"><b>${n}</b><small>${[x.no?"No lleva":"",x.x?esc(x.x):"",x.f?fecha(x.f):"",x.u?esc(x.u):""].filter(Boolean).join(" · ")}</small>${ac[k]?`<div class="acc">${ac[k]}</div>`:""}</div></li>`}).join("")}</ol>
   
+  <section class="card barra ot-vis"><div class="tools" style="justify-content:space-between;margin-bottom:8px"><h2>Visitas <span class="etq">${(D.bita||[]).filter(b=>b.ot===t.id).length}</span></h2><button class="btn chico pri" data-a="ot-visita-nueva" data-id="${t.id}">+ Visita</button></div>
+   <p class="calc" style="margin:0 0 6px">Cada visita se anota sola en la bitácora, con el día y las fotos.</p>${otVisitasHtml(t)}</section>
   <section class="card barra ot-det"><h2>Detalle</h2><div class="grid" style="margin-top:12px">
-   <div><label for="o-cid">Cliente</label><select id="o-cid" data-ot="cid">${cliOpts(t.cid)}</select></div>
+   <div><label for="o-cid">Cliente</label><select id="o-cid" data-ot="cid" data-cli>${cliOpts(t.cid)}</select></div>
    <div><label for="o-tipo">Tipo</label><select id="o-tipo" data-ot="tipo">${opts(tipos,t.tipo)}</select></div>
    <div><label for="o-fecha">Fecha y hora</label><input id="o-fecha" type="datetime-local" data-ot="fh" value="${esc(t.fecha+"T"+(t.hora||"00:00"))}"></div>
    <div><label for="o-monto">Precio ($)</label><input id="o-monto" data-ot="monto" inputmode="numeric" data-dinero value="${esc(t.monto||"")}"></div>
@@ -2439,16 +2560,12 @@ function acc(a,id){
     let n=0;D.precios.forEach(x=>{if(r.cu==="Todos"||x.src===GUIA.src){x.p=String(Math.round(num(x.p)*(1+pc/100)));n++}});guardar();render();aviso(n+" precios ajustados")},"Ajustar")}
   else if(a==="precio-borrar"){D.precios=D.precios.filter(x=>x.id!==id);guardar();render()}
   else if(a==="fb-add"){const t=document.getElementById("fb-t").value.trim();if(!t){aviso("Escribí el feedback");return}(D.feedback=D.feedback||[]).push({id:uid(),f:h,t,u:USR||""});guardar();render()}
-  else if(a==="bita-add"){const t=document.getElementById("bt-t").value.trim();if(!t){aviso("Escribí qué se hizo");return}
-    const f=document.getElementById("bt-f").value||h,cn=document.getElementById("bt-c").value.trim();let c=cliPorNom(cn);
-    if(cn&&!c&&document.getElementById("bt-nc").checked){c={id:uid(),nombre:cn,empresa:"",tel:"",mail:"",rubro:"Otro",origen:"",zona:"",cuit:"",colab:"",etapa:"nueva",prox:"",proxm:"",notas:"",hist:[]};log(c,"Cliente creado desde la bitácora");D.clientes.push(c)}
-    (D.bita=D.bita||[]).push({id:uid(),f,ts:Date.now(),t,cid:c?c.id:"",cn:c?"":cn,u:USR||""});guardar();render()}
-  else if(a==="bita-ed"){const x=(D.bita||[]).find(b=>b.id===id);if(!x)return;const c=x.cid&&cli(x.cid),sin="— Sin cliente —";
-    const ops=[sin].concat(x.cn&&!c?[x.cn]:[],D.clientes.slice().sort((p,q)=>nom(p).localeCompare(nom(q))).map(nom));
-    pedir("Editar bitácora",[{k:"f",l:"Fecha",t:"date",v:x.f},{k:"c",l:"Cliente",t:"select",o:ops,v:c?nom(c):x.cn||sin},{k:"t",l:"Qué se hizo",t:"area",w:1,v:x.t}],r=>{
-      if(!r.t.trim()){aviso("Escribí qué se hizo");return}const k=r.c===sin?null:D.clientes.find(y=>nom(y)===r.c);
-      x.f=r.f||x.f;x.t=r.t.trim();x.cid=k?k.id:"";x.cn=k||r.c===sin?"":r.c;guardar();render()},"Guardar")}
-  else if(a==="bita-del"){if(!confirm("¿Quitar esta entrada de la bitácora?"))return;D.bita=(D.bita||[]).filter(x=>x.id!==id);guardar();render()}
+  else if(a==="cli-tableros"){TBF=id;location.hash="#tableros"}
+  else if(a==="tb-todos"){TBF=null;render()}
+  else if(a==="ot-visita-nueva"){const t=D.trab.find(x=>x.id===id);if(!t)return;pedir("Nueva visita · "+(t.ot||"O.T."),bitaCampos({f:hoy(),cid:t.cid,t:"",fotos:[]}),r=>bitaGuardar(null,r,t.id),"Guardar",{ancho:true})}
+  else if(a==="bita-nueva"){pedir("Nueva entrada de bitácora",bitaCampos(null),r=>bitaGuardar(null,r),"Guardar",{ancho:true})}
+  else if(a==="bita-ed"){const x=(D.bita||[]).find(b=>b.id===id);if(!x)return;pedir("Editar bitácora",bitaCampos(x),r=>bitaGuardar(x,r),"Guardar",{ancho:true})}
+  else if(a==="bita-del"){if(!confirm("¿Quitar esta entrada de la bitácora?"))return;const x=(D.bita||[]).find(b=>b.id===id);if(x)(x.fotos||[]).forEach(f=>bitaQuitarFoto(x,f.id));D.bita=(D.bita||[]).filter(b=>b.id!==id);guardar();render()}
   else if(a==="fb-del"){if(!confirm("¿Quitar este feedback?"))return;D.feedback=(D.feedback||[]).filter(x=>x.id!==id);guardar();render()}
   else if(a==="pres-delista"){const p=pre(id);if(!D.precios.length){aviso("Primero cargá precios en Precios");return}
     const L=D.precios.slice().sort((x,y)=>x.n.localeCompare(y.n)),o=L.map(x=>x.n+" · "+fmt(num(x.p))+" / "+x.u);
