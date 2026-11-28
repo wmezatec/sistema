@@ -93,5 +93,20 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Unifilar: se abre desde la web, sin `iniciar.bat`. Botón PDF con rótulo (obra, cliente, contacto, teléfono, dirección y fecha): se imprime con "Guardar como PDF".
 - Copias de seguridad: en Configuración, cada N días (2 por defecto, 1 a 60) se guarda una copia completa en la carpeta elegida. En la PC, elegir la carpeta de Google Drive sincronizada. No funciona en el celular (el navegador no deja elegir carpetas).
 
+### Ajustes posteriores (27/11/2026)
+- Hoy en el celular: encabezado en una línea ("Hoy, viernes 27 de noviembre"), sin los botones + Trabajo y Cobro.
+- El buscador de clientes también reemplaza al select de marca (ya no queda duplicado) y se actualiza cuando lo completa la voz. Finanzas busca sin tildes.
+- El PDF del unifilar encuadra el dibujo sin rejilla ni zoom y avisa si el esquema está vacío.
+- El selector de fotos usa el botón naranja de la marca.
+
+### Diseñador de tableros (`tableros/frente.js`)
+- Cada polo ocupa 1 módulo de 18 mm; el riel muestra una ranura y un número por módulo.
+- Catálogo: térmica 1P, 1P+N, bipolar, tripolar y tetrapolar; diferencial bipolar y tetrapolar; monitor de fase trifásico; distribuidor bipolar de 4 módulos (tipo BAW R207-100); bornera de tierra de 1 módulo (tipo BAW BT115-80).
+- Diferencial con tipo (AC, A, F, B), por defecto A.
+- Botón + en cada módulo libre que abre el catálogo con buscador; las piezas colocadas se arrastran. La pestaña Componentes sale en pantallas angostas.
+- Rótulo con sugerencias por aproximación (Tomas, Iluminación interior, Iluminación exterior, Aire acondicionado, Garage, Cocina, Living, Tomas exteriores y los ya usados en el tablero). Los nombres se parten en renglones.
+- Ancho dinámico por polos (las piezas de la derecha se corren) y pestaña Lista con circuito, polos y módulos.
+- Cableado por circuito: color, número (C1, C2…) y altura propia, con cuadro de Circuitos que sale al imprimir.
+
 ## Pendientes
 Ver `pendientes.md`.

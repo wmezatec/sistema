@@ -3,8 +3,14 @@
 (function () {
   "use strict";
   const M = 18, H = 88, PASO = 156, MX = 26, MY = 30, TOP0 = 74, LW = 48, LH = 56, GAP = 34, ISC = 3000;
-  let TOP = TOP0;
-  const CLS = { termo: "prot", difer: "prot", general: "prot", fusible: "prot", guardamotor: "prot", contactor: "sw", rele: "sw", temporizador: "sw", horario: "sw", relewifi: "sw", voltimetro: "tap", amperimetro: "med", medidor1: "med", medidor3: "med", bornera: "junc", barraN: "junc", barraT: "junc", dps: "tap", monitor: "tap", piloto: "tap", fuente: "carga", reserva: "none", acometida: "src" };
+  /* GAPX: espacio extra debajo de la caja cuando hay muchos circuitos que bajan a las cargas */
+  let TOP = TOP0, GAPX = 0;
+  const CLS = { termo: "prot", difer: "prot", general: "prot", fusible: "prot", guardamotor: "prot", contactor: "sw", rele: "sw", temporizador: "sw", horario: "sw", relewifi: "sw", voltimetro: "tap", amperimetro: "med", medidor1: "med", medidor3: "med", bornera: "junc", barraN: "junc", barraT: "junc", distrib: "junc", bornT: "junc", dps: "tap", monitor: "tap", detfase: "tap", piloto: "tap", fuente: "carga", reserva: "none", acometida: "src" };
+  /* Polos: 1, "1N" (fase + neutro), 2, 3 y 4. Cada polo ocupa un módulo DIN de 18 mm. */
+  const polN = p => (p && p.polos === "1N" ? 2 : Math.max(1, Math.round(+(p && p.polos) || 1)));
+  const POL_TXT = { 1: "1P", "1N": "1P+N", 2: "2P", 3: "3P", 4: "4P" };
+  const POL_LARGO = { 1: "1P · unipolar", "1N": "1P+N · fase y neutro", 2: "2P · bipolar", 3: "3P · tripolar", 4: "4P · tetrapolar (3P+N)" };
+  const polTxt = p => POL_TXT[p.polos] || (p.polos + "P");
 
   /* ---------- Dibujos (vista frontal, en mm). v = estado en la simulación ---------- */
   const t = (x, y, s, txt, o) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" ${o || 'fill="#222"'}>${txt}</text>`;
@@ -14,6 +20,8 @@
     y = y || 50; h = h || 16; let s2 = `<rect x="2.6" y="${y}" width="${w - 5.2}" height="${h}" rx="2" fill="#242424"/>`;
     for (let i = 0; i < n; i++) { const pw = w / n, kw = Math.min(11, pw - 6), kx = i * pw + (pw - kw) / 2, ky = e === "off" ? y + h - 9.6 : e === "trip" ? y + 3.4 : y + 1.2;
       s2 += `<rect x="${kx}" y="${ky}" width="${kw}" height="8.4" rx="1.6" fill="${e === "trip" ? "#c23b2c" : (col || "#4a4a4a")}" stroke="#0d0d0d" stroke-width=".5"/><rect x="${kx + 1.4}" y="${ky + 1.2}" width="${kw - 2.8}" height="1.2" fill="#fff" opacity=".35"/>`; }
+    /* varias palancas van unidas por una barra, como en las térmicas de 2, 3 y 4 polos */
+    if (n > 1) { const pw = w / n, kw = Math.min(11, pw - 6), ky = e === "off" ? y + h - 9.6 : e === "trip" ? y + 3.4 : y + 1.2; s2 += `<rect x="${(pw - kw) / 2 + kw - 1}" y="${ky + 3.4}" width="${(n - 1) * pw - kw + 2}" height="1.8" fill="${e === "trip" ? "#c23b2c" : (col || "#4a4a4a")}" stroke="#0d0d0d" stroke-width=".3"/>`; }
     return s2;
   };
   const lcd = (w, y, h, txt, fg, sub) => `<rect x="3" y="${y}" width="${w - 6}" height="${h}" rx="1.6" fill="#101a14" stroke="#4a4a4a" stroke-width=".6"/>` + t(w / 2 - (sub ? 3 : 0), y + h * .72, h * .5, txt, `fill="${fg}" font-family="Consolas,monospace" font-weight="700"`) + (sub ? t(w - 6, y + h * .72, h * .28, sub, `fill="${fg}"`) : "");
@@ -22,12 +30,34 @@
   /* tornillos de los bornes: arriba entra el cable con el tornillo en un hueco, abajo la cabeza negra */
   const tornilloSup = (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#dcddd7" stroke="#a3a59d" stroke-width=".8"/><circle cx="${x}" cy="${y}" r="3.8" fill="#8d8f88"/><line x1="${x - 2.6}" y1="${y}" x2="${x + 2.6}" y2="${y}" stroke="#3b3c38" stroke-width=".9"/>`;
   const tornilloInf = (x, y) => `<circle cx="${x}" cy="${y}" r="5.8" fill="#161616" stroke="#000" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="4" fill="#2b2b2b"/><line x1="${x - 2.8}" y1="${y}" x2="${x + 2.8}" y2="${y}" stroke="#bdbdbd" stroke-width=".9"/>`;
+  /* bornes del distribuidor bipolar (por polo) y de la bornera de tierra de 15 bornes */
+  const DIST_N = 7;
+  const BORNT_POS = Array.from({ length: 15 }, (_, i) => [M / 2 + (i % 2 ? 2.6 : -2.6), i < 7 ? 8 + i * 5 : 50 + (i - 7) * 4.5]);
   const D = {
     termo: (w, p, v) => { const n = w / M; let s2 = cuerpo(w) + t(M / 2, 35, 7, `${p.curva}${p.amp}`, negro) + t(M / 2, 41, 2.7, "230/400 V~", gris) + t(M / 2, 45, 2.7, "IEC 60898", gris);
-      for (let i = 1; i < n; i++) s2 += t(i * M + M / 2, 37, 4.8, "ITM", 'fill="#3b3c38" font-weight="700"') + `<path d="M${i * M + 5} 44h3l2-3 2 3h3" fill="none" stroke="#6b6d66" stroke-width=".7"/>`;
-      return s2 + banda(w, n, v.e); },
+      /* en la 1P+N el segundo módulo es el neutro; en la tetrapolar el último polo también */
+      for (let i = 1; i < n; i++) s2 += (p.polos === "1N" ? t(i * M + M / 2, 39, 7, "N", 'fill="#3b7fc4" font-weight="800"') : t(i * M + M / 2, 37, 4.8, "ITM", 'fill="#3b3c38" font-weight="700"') + `<path d="M${i * M + 5} 44h3l2-3 2 3h3" fill="none" stroke="#6b6d66" stroke-width=".7"/>`);
+      return s2 + t(w / 2, 26.8, 2.8, polTxt(p), 'fill="#55574f" font-weight="800"') + banda(w, n, v.e); },
     difer: (w, p, v) => cuerpo(w) + t(w / 2, 31, 6.4, "ID", negro) + t(w / 2, 37, 2.9, `In ${p.amp} A`, gris) + t(w / 2, 41.4, 2.9, `IΔn ${p.sens} mA`, gris) +
-      `<rect x="3.6" y="44.5" width="9.4" height="8.4" rx="1.4" fill="#2b5bd7" stroke="#173a8a" stroke-width=".5"/>` + t(8.3, 51, 5, "T", 'fill="#fff" font-weight="700"') + banda(w, 1, v.e, "#2b5bd7", 55, 12),
+      `<rect x="3.6" y="44.5" width="9.4" height="8.4" rx="1.4" fill="#2b5bd7" stroke="#173a8a" stroke-width=".5"/>` + t(8.3, 51, 5, "T", 'fill="#fff" font-weight="700"') +
+      `<rect x="${w - 13.4}" y="44.5" width="10" height="8.4" rx="1.4" fill="#fff" stroke="#232323" stroke-width=".6"/>` + t(w - 8.4, 50.8, (p.clase || "A").length > 1 ? 3.8 : 5, p.clase || "A", 'fill="#232323" font-weight="800"') +
+      t(w / 2, 71.4, 3, `Tipo ${p.clase || "A"}`, 'fill="#55574f" font-weight="800"') + banda(w, 1, v.e, "#2b5bd7", 55, 12),
+    /* monitor de fase trifásico: secuencia L1-L2-L3 y falta de fase, con contacto de salida 11-12-14 */
+    detfase: (w, p, v) => { const ok = !v.sim || v.on, cx = w / 2;
+      return cuerpo(w, "#e9ecef") + t(cx, 27, w < 30 ? 3 : 3.6, "Monitor de fase", negro) +
+        ["L1", "L2", "L3"].map((x, i) => { const lx = cx + (i - 1) * Math.min(10, w / 3.6); return led(lx, 34, v, "#2fe06b") + t(lx, 40, 2.8, x, gris); }).join("") +
+        `<circle cx="${cx}" cy="50" r="6.4" fill="none" stroke="${ok ? "#f9a01b" : "#8d8f88"}" stroke-width="1.3"/><path d="M${cx + 6.4} 47.4l.4 3.6-3.2-1.6" fill="${ok ? "#f9a01b" : "#8d8f88"}"/>` + t(cx, 51.6, 3.6, "123", 'fill="#232323" font-weight="800"') +
+        `<rect x="4" y="59" width="${w - 8}" height="6" rx="1.4" fill="#c9cbc5"/>` + t(cx, 63.4, 2.8, "11 12 14", 'fill="#232323" font-weight="700"'); },
+    /* distribuidor bipolar (tipo BAW R207-100): caja azul transparente con dos barras, fase arriba y neutro abajo, bornes M5 */
+    distrib: (w, p, v) => { const n = DIST_N, paso = (w - 8) / n; let s2 = `<rect x=".5" y="4" width="${w - 1}" height="${H - 8}" rx="4" fill="#3b82f6" fill-opacity=".22" stroke="#2b6cd8" stroke-width="1"/><rect x="2" y="5.6" width="${w - 4}" height="5" rx="2" fill="#fff" opacity=".35"/>`;
+      [["L", 30, "#7a4a21"], ["N", 62, "#3b7fc4"]].forEach(([nm, y, col]) => { s2 += `<rect x="3" y="${y - 6}" width="${w - 6}" height="12" rx="1.6" fill="#d9a441" stroke="#8a5a14" stroke-width=".6"/>`;
+        for (let i = 0; i < n; i++) { const x = 4 + paso * (i + .5); s2 += `<circle cx="${x}" cy="${y}" r="3.4" fill="#e9c27e" stroke="#7a4a1d" stroke-width=".6"/><line x1="${x - 2}" y1="${y}" x2="${x + 2}" y2="${y}" stroke="#5b3714" stroke-width=".8"/>`; }
+        s2 += `<rect x="${w / 2 - 5}" y="${y - 14.4}" width="10" height="6.4" rx="1.4" fill="${col}"/>` + t(w / 2, y - 9.6, 4.6, nm, 'fill="#fff" font-weight="800"'); });
+      return s2 + t(w / 2, 46.4, 3.4, `Distribuidor ${p.amp || "100"} A`, 'fill="#1e3a8a" font-weight="800"') + t(w / 2, 79, 2.8, "Ui 500 V · M5", 'fill="#1e3a8a"'); },
+    /* bornera distribuidora de tierra (tipo BAW BT115-80): verde, 15 bornes de 5 mm en un módulo */
+    bornT: (w) => { let s2 = `<rect x="1" y="2" width="${w - 2}" height="${H - 4}" rx="2.4" fill="#2f8a4c" stroke="#1d5c31" stroke-width=".8"/><rect x="${w / 2 - 3.4}" y="5" width="6.8" height="${H - 10}" rx="1.4" fill="#d9a441" stroke="#8a5a14" stroke-width=".5"/>`;
+      BORNT_POS.forEach(([x, y]) => { s2 += `<circle cx="${x}" cy="${y}" r="2.2" fill="#e9c27e" stroke="#5b3714" stroke-width=".5"/><line x1="${x - 1.3}" y1="${y}" x2="${x + 1.3}" y2="${y}" stroke="#5b3714" stroke-width=".6"/>`; });
+      return s2 + `<rect x="2.4" y="${H / 2 - 3}" width="${w - 4.8}" height="6" rx="1.2" fill="#f0c419"/>` + t(w / 2, H / 2 + 1.6, 3.8, "PE", 'fill="#1d5c31" font-weight="800"'); },
     general: (w, p, v) => cuerpo(w, "#f1f1ed") + t(w / 2, 36, 7.8, `${p.amp} A`, negro) + t(w / 2, 42, 2.8, "Interruptor general", gris) + t(w / 2, 46, 2.8, "IEC 60947-3", gris) + banda(w, 1, v.e, "#b32d22", 50, 16),
     dps: (w, p, v) => cuerpo(w) + t(w / 2, 30, 5, "DPS", negro) + `<rect x="4" y="34" width="${w - 8}" height="14" rx="2" fill="#2f8a4c"/>` + t(w / 2, 44, 6, "OK", 'fill="#fff" font-weight="700"') + t(w / 2, 58, 3.2, "Tipo 2", gris),
     guardamotor: (w, p, v) => cuerpo(w) + t(w / 2, 29, 5, "GM", negro) + t(w / 2, 34, 3, `${p.rango || ""} A`, gris) + `<circle cx="${w / 2}" cy="46" r="9" fill="#222" stroke="#666" stroke-width="1"/><line x1="${w / 2}" y1="46" x2="${w / 2 + 5}" y2="40" stroke="#fff" stroke-width="1.5"/>` +
@@ -102,24 +132,27 @@
   const POL = [1, 2, 3, 4];
   const K = {
     acometida: { n: "Acometida (bajada de línea)", cat: "acom", z: "a", def: { tipo: "mono" }, campos: ["tipo"], d: () => "" },
-    termo: { n: "Térmica", cat: "prot", polos: POL, mod: p => p.polos, def: { polos: 1, amp: "16", curva: "C" }, campos: ["polos", "amp", "curva"], d: p => `Térmica ${p.polos}P ${p.curva}${p.amp} A` },
-    difer: { n: "Diferencial", cat: "prot", polos: [2, 4], mod: p => p.polos, def: { polos: 2, amp: "40", sens: "30" }, campos: ["polos", "amp", "sens"], d: p => `Diferencial ${p.polos}P ${p.amp} A ${p.sens} mA` },
-    general: { n: "Interruptor general", cat: "prot", polos: [2, 4], mod: p => p.polos, def: { polos: 2, amp: "63" }, campos: ["polos", "amp"], d: p => `Interruptor general ${p.polos}P ${p.amp} A` },
-    dps: { n: "Protector de sobretensión", cat: "prot", polos: POL, mod: p => p.polos, def: { polos: 2 }, campos: ["polos"], d: p => `Protector de sobretensión ${p.polos}P` },
+    termo: { n: "Térmica", cat: "prot", polos: [1, "1N", 2, 3, 4], mod: polN, def: { polos: 1, amp: "16", curva: "C" }, campos: ["polos", "amp", "curva"], d: p => `Térmica ${polTxt(p)} ${p.curva}${p.amp} A` },
+    difer: { n: "Diferencial", cat: "prot", polos: [2, 4], mod: polN, def: { polos: 2, amp: "40", sens: "30", clase: "A" }, campos: ["polos", "amp", "sens", "clase"], d: p => `Diferencial ${polTxt(p)} ${p.amp} A ${p.sens} mA tipo ${p.clase || "A"}` },
+    general: { n: "Interruptor general", cat: "prot", polos: [2, 4], mod: polN, def: { polos: 2, amp: "63" }, campos: ["polos", "amp"], d: p => `Interruptor general ${polTxt(p)} ${p.amp} A` },
+    dps: { n: "Protector de sobretensión", cat: "prot", polos: POL, mod: polN, def: { polos: 2 }, campos: ["polos"], d: p => `Protector de sobretensión ${polTxt(p)}` },
     guardamotor: { n: "Guardamotor", cat: "prot", mod: () => 3, def: { rango: "4-6.3" }, campos: ["rango"], d: p => `Guardamotor ${p.rango} A` },
-    fusible: { n: "Portafusible", cat: "prot", polos: [1, 2, 3], mod: p => p.polos, def: { polos: 1, amp: "16" }, campos: ["polos", "amp"], d: p => `Portafusible ${p.polos}P ${p.amp} A` },
+    fusible: { n: "Portafusible", cat: "prot", polos: [1, 2, 3], mod: polN, def: { polos: 1, amp: "16" }, campos: ["polos", "amp"], d: p => `Portafusible ${polTxt(p)} ${p.amp} A` },
+    detfase: { n: "Monitor de fase", cat: "prot", mod: p => Math.max(1, Math.min(3, +p.n || 2)), def: { n: 2 }, campos: ["n"], nmax: 3, d: p => `Monitor de fase trifásico (secuencia y falta de fase) ${p.n || 2} módulos` },
     voltimetro: { n: "Voltímetro", cat: "med", mod: () => 2, def: {}, campos: [], d: () => "Voltímetro digital" },
     amperimetro: { n: "Amperímetro", cat: "med", mod: () => 2, def: {}, campos: [], d: () => "Amperímetro digital" },
     medidor1: { n: "Medidor monofásico", cat: "med", mod: () => 4, def: {}, campos: [], d: () => "Medidor de energía monofásico" },
     medidor3: { n: "Medidor trifásico", cat: "med", mod: () => 6, def: {}, campos: [], d: () => "Medidor de energía trifásico" },
     rele: { n: "Relé", cat: "ctl", mod: () => 1, def: { bobina: "220 V" }, campos: ["bobina"], d: p => `Relé modular bobina ${p.bobina}` },
-    contactor: { n: "Contactor", cat: "ctl", polos: [2, 4], mod: p => p.polos, def: { polos: 2, amp: "25", bobina: "220 V" }, campos: ["polos", "amp", "bobina"], d: p => `Contactor ${p.polos}P ${p.amp} A bobina ${p.bobina}` },
+    contactor: { n: "Contactor", cat: "ctl", polos: [2, 4], mod: polN, def: { polos: 2, amp: "25", bobina: "220 V" }, campos: ["polos", "amp", "bobina"], d: p => `Contactor ${polTxt(p)} ${p.amp} A bobina ${p.bobina}` },
     temporizador: { n: "Temporizador", cat: "ctl", mod: () => 2, def: {}, campos: [], d: () => "Temporizador (relé de tiempo)" },
     horario: { n: "Reloj horario", cat: "ctl", mod: () => 2, def: {}, campos: [], d: () => "Reloj programador horario" },
     relewifi: { n: "Relé WiFi", cat: "ctl", mod: () => 2, def: {}, campos: [], d: () => "Relé WiFi" },
-    monitor: { n: "Falta de fase", cat: "ctl", mod: () => 2, def: {}, campos: [], d: () => "Relé monitor de tensión (falta de fase)" },
+    monitor: { n: "Monitor de tensión", cat: "ctl", mod: () => 2, def: {}, campos: [], d: () => "Relé monitor de tensión (falta de fase)" },
     fuente: { n: "Fuente", cat: "ctl", mod: () => 4, def: { salida: "24 V DC" }, campos: ["salida"], d: p => `Fuente ${p.salida}` },
     piloto: { n: "Luz piloto", cat: "ctl", mod: () => 1, def: { color: "verde" }, campos: ["color"], d: p => `Luz piloto ${p.color}` },
+    distrib: { n: "Distribuidor bipolar", cat: "con", mod: () => 4, def: { amp: "100" }, campos: [], d: () => `Distribuidor bipolar 100 A, Ui 500 V, bornes M5 (tipo BAW R207-100)` },
+    bornT: { n: "Bornera de tierra", cat: "con", mod: () => 1, def: {}, campos: [], d: () => "Bornera distribuidora de tierra 15 x 5 mm (tipo BAW BT115-80)" },
     bornera: { n: "Bornera", cat: "con", mod: p => p.n, def: { n: 2 }, campos: ["n"], nmax: 12, d: p => `Bornera ${p.n * 2} bornes` },
     barraN: { n: "Barra de neutro", cat: "con", mod: p => p.n, def: { n: 4 }, campos: ["n"], nmax: 12, d: p => `Barra de neutro ${p.n} módulos` },
     barraT: { n: "Barra de tierra", cat: "con", mod: p => p.n, def: { n: 4 }, campos: ["n"], nmax: 12, d: p => `Barra de tierra ${p.n} módulos` },
@@ -127,7 +160,15 @@
   };
   Object.keys(LOAD).forEach(k => { K[k] = { n: LOAD[k].n, cat: "acom", z: "c", def: { w: LOAD[k].w }, campos: ["w"], d: () => "" }; CLS[k] = "load"; });
   const CAT = [["prot", "Protecciones"], ["med", "Medición"], ["ctl", "Control"], ["con", "Conexión"], ["acom", "Acometida y cargas"], ["otro", "Otros"]];
-  const OPC = { polos: ["Polos", k => k.polos], amp: ["Corriente (A)", k => (k === K.general ? AMP_G : k === K.contactor ? AMP_C : AMP_T)], curva: ["Curva", () => ["B", "C", "D"]], sens: ["Sensibilidad (mA)", () => ["10", "30", "100", "300"]], bobina: ["Bobina", () => ["12 V", "24 V", "110 V", "220 V"]], salida: ["Salida", () => ["12 V DC", "24 V DC", "48 V DC"]], color: ["Color", () => ["rojo", "verde", "ámbar", "azul", "blanco"]], tipo: ["Red", () => ["mono", "tri"]] };
+  /* Catálogo que se muestra: cada variante es un elemento con sus valores de arranque (por ejemplo, térmica tripolar) */
+  const VARS = [];
+  const VAR_EXTRA = {
+    termo: [["Térmica 1P", { polos: 1 }], ["Térmica 1P+N", { polos: "1N" }], ["Térmica bipolar", { polos: 2 }], ["Térmica tripolar", { polos: 3 }], ["Térmica tetrapolar", { polos: 4 }]],
+    difer: [["Diferencial bipolar", { polos: 2 }], ["Diferencial tetrapolar", { polos: 4 }]]
+  };
+  CAT.forEach(([cat]) => Object.keys(K).filter(k => K[k].cat === cat).forEach(k => (VAR_EXTRA[k] || [[K[k].n, {}]]).forEach(([n, p]) => VARS.push({ k, n, p, cat }))));
+  const pDe = v => Object.assign({}, K[v.k].def, v.p);
+  const OPC = { polos: ["Polos", k => k.polos], amp: ["Corriente (A)", k => (k === K.general ? AMP_G : k === K.contactor ? AMP_C : AMP_T)], curva: ["Curva", () => ["B", "C", "D"]], sens: ["Sensibilidad (mA)", () => ["10", "30", "100", "300"]], clase: ["Tipo", () => ["AC", "A", "F", "B"]], bobina: ["Bobina", () => ["12 V", "24 V", "110 V", "220 V"]], salida: ["Salida", () => ["12 V DC", "24 V DC", "48 V DC"]], color: ["Color", () => ["rojo", "verde", "ámbar", "azul", "blanco"]], tipo: ["Red", () => ["mono", "tri"]] };
   const PRESETS = [["12", "12 módulos (1 fila de 12)", 1, 12], ["18", "18 módulos (1 fila de 18)", 1, 18], ["24", "24 módulos (2 filas de 12)", 2, 12], ["36", "36 módulos (3 filas de 12)", 3, 12], ["48", "48 módulos (2 filas de 24)", 2, 24], ["72", "72 módulos (3 filas de 24)", 3, 24], ["x", "Personalizado", 0, 0]];
 
   const enRiel = o => !o.z || o.z === "r";
@@ -143,6 +184,25 @@
     return !f.items.some(o => enRiel(o) && !(ignorar instanceof Set ? ignorar.has(o.id) : o.id === ignorar) && o.f === fila && x < o.x + modOf(o) && o.x < x + mod);
   };
   const hueco = (f, mod, desde) => { for (let i = 0; i < f.filas; i++) { const fi = ((desde || 0) + i) % f.filas; for (let x = 0; x + mod <= f.mpf; x++) if (libre(f, fi, x, mod)) return { f: fi, x }; } return null; };
+  /* Corre hacia la derecha los elementos de la fila a partir de la columna "desde" para dejar "ancho" módulos libres.
+     Devuelve la lista de movimientos [elemento, x nueva] o null si no entra en la fila. */
+  const correr = (f, fila, desde, ancho, ignorar) => {
+    const l = f.items.filter(q => enRiel(q) && q.f === fila && q.id !== ignorar && q.x + modOf(q) > desde).sort((a, b) => a.x - b.x), mov = [];
+    let cur = desde + ancho;
+    for (const q of l) { const nx = Math.max(q.x, cur); if (nx !== q.x) mov.push([q, nx]); cur = nx + modOf(q); }
+    return cur > f.mpf ? null : mov;
+  };
+  /* Lugar para un elemento nuevo pedido en (fila, x): ahí mismo, dentro del hueco libre que contiene x, o corriendo los de la derecha */
+  function ubicar(f, fila, x, mod) {
+    if (fila < 0 || fila >= f.filas) return null;
+    x = Math.max(0, Math.min(f.mpf - 1, x));
+    if (libre(f, fila, x, mod)) return { f: fila, x, mov: [] };
+    const tapa = f.items.find(q => enRiel(q) && q.f === fila && q.x <= x && x < q.x + modOf(q));
+    if (!tapa) { let a = x, b = x; while (a > 0 && libre(f, fila, a - 1, 1)) a--; while (b + 1 < f.mpf && libre(f, fila, b + 1, 1)) b++;
+      if (b - a + 1 >= mod) return { f: fila, x: Math.min(x, b - mod + 1), mov: [] }; }
+    const x0 = tapa ? tapa.x : x, mov = correr(f, fila, x0, mod);
+    return mov ? { f: fila, x: x0, mov } : null;
+  }
   const uid = () => Math.random().toString(36).slice(2, 9);
   const medidas = f => ({ ancho: f.ancho || String(Math.round(f.mpf * M + 90)), alto: f.alto || String(Math.round(f.filas * PASO * .96 + 80)), prof: f.prof || "110" });
   const usados = f => f.items.filter(o => enRiel(o) && o.k !== "reserva").reduce((a, o) => a + modOf(o), 0);
@@ -150,7 +210,7 @@
   /* Geometría y terminales */
   function G(f) {
     TOP = f.items.some(o => o.z === "a") ? TOP0 : 22;
-    const nC = f.items.filter(o => o.z === "c").length, cajaW = f.mpf * M + 2 * MX, W = Math.max(cajaW, nC * LW + 2 * MX, 220), OX = (W - cajaW) / 2, cajaH = f.filas * PASO + 2 * MY, LY = TOP + cajaH + GAP;
+    const nC = f.items.filter(o => o.z === "c").length, cajaW = f.mpf * M + 2 * MX, W = Math.max(cajaW, nC * LW + 2 * MX, 220), OX = (W - cajaW) / 2, cajaH = f.filas * PASO + 2 * MY, LY = TOP + cajaH + GAP + GAPX;
     return { nC, cajaW, W, OX, cajaH, LY, Hh: nC ? LY + LH + 14 : TOP + cajaH + 10 };
   }
   function pos(o, g, f) {
@@ -158,8 +218,18 @@
     if (o.z === "a") return { x: g.W / 2 - 35, y: 4 };
     return { x: g.OX + MX + o.x * M, y: TOP + MY + o.f * PASO + PASO / 2 - H / 2 };
   }
+  /* Bornes de los elementos de conexión, relativos al dispositivo. g: grupo de bornes unidos entre sí (una barra, un par de la bornera). */
+  function juncBornes(o) {
+    const n = modOf(o), w = n * M, r = [];
+    if (o.k === "bornera") { for (let i = 0; i < n * 2; i++) { const x = w * (i + .5) / (n * 2); r.push({ s: `tX${i}`, tipo: "X", lado: "t", x, y: 22, g: i }); r.push({ s: `bX${i}`, tipo: "X", lado: "b", x, y: 66, g: i }); } return r; }
+    if (o.k === "distrib") { const paso = (w - 8) / DIST_N; for (let i = 0; i < DIST_N; i++) { const x = 4 + paso * (i + .5); r.push({ s: `tL1${i}`, tipo: "L1", lado: "t", x, y: 30, g: "L" }); r.push({ s: `bN${i}`, tipo: "N", lado: "b", x, y: 62, g: "N" }); } return r; }
+    if (o.k === "bornT") { BORNT_POS.forEach(([x, y], i) => r.push({ s: `${i < 2 ? "t" : "b"}PE${i}`, tipo: "PE", lado: i < 2 ? "t" : "b", x, y, g: 0 })); return r; }
+    const tp = o.k === "barraN" ? "N" : "PE";
+    for (let i = 0; i < n; i++) { const x = (i + .5) * M; r.push({ s: `t${tp}${i}`, tipo: tp, lado: "t", x, y: 39, g: 0 }); r.push({ s: `b${tp}${i}`, tipo: tp, lado: "b", x, y: 49, g: 0 }); }
+    return r;
+  }
   /* ---------- Conductores: fases, neutro y tierra (AEA 90364, esquema TT) ---------- */
-  const POLOS_T = { 1: ["L1"], 2: ["L1", "N"], 3: ["L1", "L2", "L3"], 4: ["L1", "L2", "L3", "N"] };
+  const POLOS_T = { 1: ["L1"], "1N": ["L1", "N"], 2: ["L1", "N"], 3: ["L1", "L2", "L3"], 4: ["L1", "L2", "L3", "N"] };
   const COLOR_AUTO = { L1: "marron", L2: "negro", L3: "rojo", N: "celeste", PE: "verdeamarillo", X: "gris" };
   const COLORES = { marron: ["Marrón", "#7a4a21"], negro: ["Negro", "#1c1c1c"], rojo: ["Rojo", "#c9302c"], celeste: ["Celeste", "#5bb8e8"], verdeamarillo: ["Verde-amarillo", "bi"], blanco: ["Blanco", "#f2f2f2"], gris: ["Gris", "#8d8f88"], azul: ["Azul", "#2b4fb3"] };
   const PUNTO = { L1: "#7a4a21", L2: "#1c1c1c", L3: "#c9302c", N: "#5bb8e8", PE: "#2f8a4c", X: "#f9a01b" };
@@ -167,7 +237,7 @@
   function polosDe(o) {
     switch (o.k) {
       case "termo": case "difer": case "general": case "dps": case "fusible": case "contactor": return POLOS_T[o.p.polos] || ["L1"];
-      case "guardamotor": return ["L1", "L2", "L3"];
+      case "guardamotor": case "detfase": return ["L1", "L2", "L3"];
       case "medidor1": return ["L1", "N"];
       case "medidor3": case "monitor": return ["L1", "L2", "L3", "N"];
       case "amperimetro": case "rele": case "temporizador": case "horario": case "relewifi": return ["L1"];
@@ -183,14 +253,103 @@
     const w = enRiel(o) ? modOf(o) * M : 0, top = p.y + 10, bot = p.y + H - 10;
     if (c === "prot" || c === "sw" || c === "med") { const pl = polosDe(o); pl.forEach((tp, i) => { const x = p.x + w * (i + .5) / pl.length; r.push(T("t", tp, x, top)); r.push(T("b", tp, x, bot)); }); return r; }
     if (c === "tap" || c === "carga") { const pl = polosDe(o); pl.forEach((tp, i) => r.push(T("t", tp, p.x + w * (i + .5) / pl.length, top))); return r; }
-    if (c === "junc") {
-      const n = modOf(o);
-      if (o.k === "bornera") { for (let i = 0; i < n * 2; i++) { const x = p.x + w * (i + .5) / (n * 2); r.push(T("t", "X", x, p.y + 22, `${o.id}:tX${i}`)); r.push(T("b", "X", x, p.y + 66, `${o.id}:bX${i}`)); } return r; }
-      const tp = o.k === "barraN" ? "N" : "PE";
-      for (let i = 0; i < n; i++) { const x = p.x + (i + .5) * M; r.push(T("t", tp, x, p.y + 39, `${o.id}:t${tp}${i}`)); r.push(T("b", tp, x, p.y + 49, `${o.id}:b${tp}${i}`)); }
-      return r;
-    }
+    if (c === "junc") { juncBornes(o).forEach(b => r.push(T(b.lado, b.tipo, p.x + b.x, p.y + b.y, `${o.id}:${b.s}`))); return r; }
     return r;
+  }
+
+  /* ---------- Circuitos: cada protección de rama (térmica, fusible, guardamotor) arma un circuito con su color y número ---------- */
+  const CABEZA = new Set(["termo", "fusible", "guardamotor"]);
+  const RAMA = new Set(["contactor", "rele", "temporizador", "horario", "relewifi", "dps", "voltimetro", "piloto", "monitor", "detfase", "fuente"]);
+  const CIRC_COL = ["#2b6cd8", "#2f9e57", "#d6336c", "#7c3aed", "#0e9aa7", "#b45309", "#65a30d", "#475569", "#db2777", "#0891b2", "#9333ea", "#a16207"];
+  function circuitos(f) {
+    const porId = new Map(f.items.map(o => [o.id, o])), vec = new Map(), memo = new Map();
+    f.cables.forEach(c => { (vec.get(c.a) || vec.set(c.a, []).get(c.a)).push(c.b); (vec.get(c.b) || vec.set(c.b, []).get(c.b)).push(c.a); });
+    /* sube desde un borne de entrada hasta la protección que lo alimenta (pasa por borneras, contactores y relés) */
+    const subir = (term, vis) => {
+      if (vis.has(term)) return null; vis.add(term);
+      for (const otro of vec.get(term) || []) {
+        const id = otro.split(":")[0], suf = otro.split(":")[1] || "", o = porId.get(id); if (!o) continue;
+        const lado = suf[0], tp = tipoDe(otro);
+        if (o.k === "bornera") { const r = subir(`${id}:${lado === "t" ? "b" : "t"}${suf.slice(1)}`, vis); if (r) return r; continue; }
+        if (lado !== "b") continue;
+        if (CABEZA.has(o.k)) return o.id;
+        if (CLS[o.k] === "sw") { const r = subir(`${id}:t${tp}`, vis); if (r) return r; }
+      }
+      return null;
+    };
+    const circ = o => {
+      if (!o || CLS[o.k] === "junc" || CLS[o.k] === "src") return null;
+      if (memo.has(o.id)) return memo.get(o.id);
+      memo.set(o.id, null); let r = null;
+      if (CABEZA.has(o.k)) r = o.id;
+      else if (CLS[o.k] === "load" || RAMA.has(o.k)) { const fase = polosDe(o).find(x => x !== "N" && x !== "PE"); r = fase ? subir(`${o.id}:t${fase}`, new Set()) : null; if (!r && RAMA.has(o.k)) r = o.id; }
+      memo.set(o.id, r); return r;
+    };
+    const de = new Map();
+    f.cables.forEach(c => {
+      const ends = [c.a, c.b].map(x => ({ o: porId.get(x.split(":")[0]), lado: (x.split(":")[1] || "")[0] }));
+      let k = null;
+      for (const e of ends) if (!k && e.o && e.lado === "t" && CLS[e.o.k] !== "junc") k = circ(e.o);
+      for (const e of ends) if (!k && e.o && e.lado === "b" && (CABEZA.has(e.o.k) || RAMA.has(e.o.k))) k = circ(e.o);
+      if (k) de.set(c.id, k);
+    });
+    /* numerados por posición en el tablero: fila y módulo */
+    const ids = [...new Set([...de.values(), ...f.items.filter(o => CABEZA.has(o.k)).map(o => o.id)])].map(id => porId.get(id)).filter(Boolean)
+      .sort((a, b) => (enRiel(a) ? 0 : 1) - (enRiel(b) ? 0 : 1) || (a.f || 0) - (b.f || 0) || (a.x || 0) - (b.x || 0));
+    const info = new Map(ids.map((o, i) => [o.id, { n: i + 1, col: CIRC_COL[i % CIRC_COL.length], o }]));
+    return { de, info, lista: ids.map(o => info.get(o.id)) };
+  }
+
+  /* ---------- Recorrido de los cables: cada circuito tiene su propio carril (altura) en cada pasillo entre filas ---------- */
+  const ORD_T = { L1: 0, L2: 1, L3: 2, N: 3, PE: 4, X: 5 };
+  function pasillos(f, g) {
+    const dy = r => TOP + MY + r * PASO + PASO / 2 - H / 2, B = [];
+    for (let k = 0; k <= f.filas; k++) {
+      if (k === 0) B.push([TOP + 12, dy(0) - 5]);
+      else if (k < f.filas) B.push([dy(k - 1) + H + 14, dy(k) - 5]);
+      else B.push([dy(f.filas - 1) + H + 14, g.nC ? g.LY - 14 : TOP + g.cajaH + 40]);
+    }
+    return B;
+  }
+  function rutas(f, g, TM, C) {
+    const B = pasillos(f, g), filaDe = tt => tt.y < TOP ? "a" : tt.y > TOP + g.cajaH ? "c" : Math.max(0, Math.min(f.filas - 1, Math.floor((tt.y - TOP - MY) / PASO)));
+    const arriba = tt => { const r = filaDe(tt); return r === "a" ? 0 : r === "c" ? f.filas : r; }, abajo = tt => { const r = filaDe(tt); return r === "a" ? 0 : r === "c" ? f.filas : r + 1; };
+    const planes = [], uso = B.map(() => []);
+    f.cables.forEach((c, ci) => {
+      const a = TM.get(c.a), b = TM.get(c.b); if (!a || !b) return;
+      const T = (a.tipo === "X" ? b.tipo : a.tipo) || "L1", dA = a.lado === "t" ? -1 : 1, dB = b.lado === "t" ? -1 : 1, key = C.de.get(c.id), cn = key ? C.info.get(key) : null;
+      let bs, arma;
+      if (dA === dB) { const k = dA === -1 ? arriba(a.y <= b.y ? a : b) : abajo(a.y >= b.y ? a : b); bs = [k]; arma = ys => [[a.x, a.y], [a.x, ys[0]], [b.x, ys[0]], [b.x, b.y]]; }
+      else {
+        const s0 = dA === 1 ? a : b, e = dA === 1 ? b : a;
+        if (e.y - s0.y >= 40) { if (Math.abs(s0.x - e.x) < .5) { bs = []; arma = () => [[s0.x, s0.y], [e.x, e.y]]; } else { bs = [arriba(e)]; arma = ys => [[s0.x, s0.y], [s0.x, ys[0]], [e.x, ys[0]], [e.x, e.y]]; } }
+        else { const xs = Math.abs(s0.x - e.x) > 8 ? (s0.x + e.x) / 2 : Math.max(s0.x, e.x) + 16; bs = [abajo(s0), arriba(e)]; arma = ys => [[s0.x, s0.y], [s0.x, ys[0]], [xs, ys[0]], [xs, ys[1]], [e.x, ys[1]], [e.x, e.y]]; }
+      }
+      const pl = { c, T, cn, arma, ys: [], xm: (a.x + b.x) / 2 }; planes.push(pl);
+      bs.forEach((k, j) => uso[k].push({ pl, j, n: cn ? cn.n : 0, o: ORD_T[T] || 0 }));
+    });
+    /* en cada pasillo: los de un mismo circuito van juntos (fase y neutro pegados) y entre circuitos queda un espacio */
+    const S1 = 3.4, S2 = 2.8, largo = [];
+    uso.forEach((l, k) => {
+      l.sort((p, q) => p.n - q.n || p.o - q.o || p.pl.xm - q.pl.xm);
+      const ofs = []; let y = 0; l.forEach((u, i) => { if (i) y += S1 + (u.n !== l[i - 1].n ? S2 : 0); ofs.push(y); });
+      largo[k] = y;
+      const [lo, hi] = B[k], L = hi - lo, esc = y > L ? L / y : 1, y0 = lo + Math.max(0, (L - y) / 2);
+      l.forEach((u, i) => { u.pl.ys[u.j] = y0 + ofs[i] * esc; if (u.n && (!i || l[i - 1].n !== u.n)) (u.pl.tagY = u.pl.tagY || []).push(u.pl.ys[u.j]); });
+    });
+    planes.forEach(pl => { pl.pts = pl.arma(pl.ys); });
+    return { planes, falta: g.nC ? Math.max(0, largo[f.filas] + 6 - (B[f.filas][1] - B[f.filas][0])) : 0 };
+  }
+  /* Texto en renglones que entran en el ancho; las palabras muy largas se cortan con guion */
+  function envolver(txt, maxC, maxL) {
+    const ls = []; let cur = "";
+    String(txt || "").trim().split(/\s+/).filter(Boolean).forEach(p => {
+      while (p.length > maxC) { if (cur) { ls.push(cur); cur = ""; } ls.push(p.slice(0, maxC - 1) + "-"); p = p.slice(maxC - 1); }
+      if (!cur) cur = p; else if ((cur + " " + p).length <= maxC) cur += " " + p; else { ls.push(cur); cur = p; }
+    });
+    if (cur) ls.push(cur);
+    if (ls.length > maxL) { const r = ls.slice(0, maxL); r[maxL - 1] = r[maxL - 1].slice(0, Math.max(1, maxC - 1)) + "…"; return r; }
+    return ls;
   }
 
     /* ---------- Simulación ---------- */
@@ -212,7 +371,7 @@
     items.forEach(o => {
       const c = CLS[o.k];
       if ((c === "prot" || c === "sw" || c === "med") && conduce(o)) polosDe(o).forEach(tp => add(`${o.id}:t${tp}`, `${o.id}:b${tp}`));
-      if (c === "junc") { const n = modOf(o); if (o.k === "bornera") { for (let i = 0; i < n * 2; i++) add(`${o.id}:tX${i}`, `${o.id}:bX${i}`); } else { const tp = o.k === "barraN" ? "N" : "PE"; for (let i = 0; i < n; i++) { add(`${o.id}:t${tp}${i}`, `${o.id}:t${tp}0`); add(`${o.id}:b${tp}${i}`, `${o.id}:t${tp}0`); } } }
+      if (c === "junc") { const pri = {}; juncBornes(o).forEach(b => { const id = `${o.id}:${b.s}`; if (pri[b.g] == null) pri[b.g] = id; else add(id, pri[b.g]); }); }
     });
     const src = items.find(o => CLS[o.k] === "src"), V = 220, runs = {};
     if (src && sim.red) polosDe(src).forEach(tp => {
@@ -264,11 +423,60 @@
         if (!e.okF) a.push(`${d.n}: no le llega ${d.tri ? "alguna fase" : "la fase"}.`);
         else if (!e.okN) a.push(`${d.n}: falta el neutro, el circuito no cierra y no funciona.`);
         else if (!e.okT) a.push(`${d.n}: sin puesta a tierra, hay riesgo de contacto y el diferencial no puede actuar.`);
-        if (d.tri && !f.items.some(q => CLS[q.k] === "prot" && (q.p.polos || 3) >= 3)) a.push(`${d.n}: un motor trifásico necesita protección de 3 o 4 polos.`);
+        if (d.tri && !f.items.some(q => CLS[q.k] === "prot" && polN(q.p) >= 3)) a.push(`${d.n}: un motor trifásico necesita protección de 3 o 4 polos.`);
       });
       if (!f.items.some(q => q.k === "difer")) a.push("Falta el interruptor diferencial.");
     }
     return a;
+  }
+
+  /* ---------- Rótulo con sugerencias: se escribe libre o se elige de la lista, que se filtra por aproximación ---------- */
+  const ROTULOS = ["Tomas", "Iluminación interior", "Iluminación exterior", "Aire acondicionado", "Garage", "Cocina", "Living", "Tomas exteriores"];
+  const sinTildes = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const escM = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /* letras en orden dentro de una palabra que empieza igual (para errores de tipeo como "ilumn") */
+  const enOrden = (t, s) => { let j = 0; for (const ch of s) if (ch === t[j]) j++; return j === t.length; };
+  /* cada palabra escrita tiene que ser el comienzo de una palabra de la opción, estar dentro de ella o tener sus letras en orden */
+  function filtrarRotulos(q, lista) {
+    const qs = sinTildes(q).split(/\s+/).filter(Boolean);
+    if (!qs.length) return lista.slice();
+    return lista.map((op, i) => {
+      const n = sinTildes(op), ws = n.split(/[\s\-/.,()]+/); let p = 0;
+      for (const t of qs) { if (ws.some(w => w.startsWith(t))) p += 3; else if (n.includes(t)) p += 2; else if (t.length >= 4 && ws.some(w => w[0] === t[0] && enOrden(t, w))) p += 1; else return null; }
+      if (n === qs.join(" ")) p += 5;
+      return { op, p, i };
+    }).filter(Boolean).sort((a, b) => b.p - a.p || a.i - b.i).map(x => x.op);
+  }
+  const marcar = (op, q) => { const qs = sinTildes(q).split(/\s+/).filter(Boolean); if (!qs.length) return escM(op); const n = sinTildes(op);
+    let out = "", i = 0; while (i < op.length) { const t = qs.find(x => n.startsWith(x, i) && (i === 0 || /[\s\-/.,()]/.test(n[i - 1]))); if (t) { out += "<b>" + escM(op.slice(i, i + t.length)) + "</b>"; i += t.length; } else { out += escM(op[i]); i++; } } return out; };
+  /* buscarRotulo(input, { extra: [rótulos ya usados], alElegir: valor => ... }): agrega la lista desplegable debajo del campo */
+  function buscarRotulo(input, opc) {
+    opc = opc || {};
+    if (!input || input._rotulo) return input && input._rotulo;
+    if (!document.getElementById("fr-css")) { const st = document.createElement("style"); st.id = "fr-css"; st.textContent = CSS; document.head.appendChild(st); }
+    const base = () => { const l = (opc.lista || ROTULOS).slice(); (opc.extra || []).forEach(x => { x = String(x || "").trim(); if (x && !l.some(y => sinTildes(y) === sinTildes(x))) l.push(x); }); return l; };
+    const caja = document.createElement("div"); caja.className = "fr-sug"; caja.setAttribute("role", "listbox"); caja.hidden = true; caja.id = (input.id || "fr-rot") + "-sug";
+    input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false"); input.setAttribute("aria-controls", caja.id); input.setAttribute("autocomplete", "off");
+    const cont = input.parentNode; if (getComputedStyle(cont).position === "static") cont.style.position = "relative";
+    input.after(caja);
+    let act = -1, l = [];
+    const cerrar = () => { caja.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); act = -1; };
+    const mostrar = () => { l = filtrarRotulos(input.value, base()); act = -1; if (!l.length) return cerrar(); caja.innerHTML = l.map((x, i) => `<div role="option" id="${caja.id}-${i}" data-i="${i}">${marcar(x, input.value)}</div>`).join(""); caja.hidden = false; input.setAttribute("aria-expanded", "true"); };
+    const elegir = i => { const v = l[i]; if (v == null) return; input.value = v; cerrar(); if (opc.alElegir) opc.alElegir(v); };
+    const resaltar = () => { [...caja.children].forEach((d, i) => d.classList.toggle("on", i === act)); if (act >= 0) { input.setAttribute("aria-activedescendant", caja.id + "-" + act); caja.children[act].scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant"); };
+    input.addEventListener("input", mostrar); input.addEventListener("focus", mostrar);
+    input.addEventListener("keydown", e => {
+      if (caja.hidden) { if (e.key === "ArrowDown") { e.preventDefault(); mostrar(); } return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); act = Math.min(l.length - 1, act + 1); resaltar(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); act = Math.max(-1, act - 1); resaltar(); }
+      else if (e.key === "Enter") { if (act >= 0) { e.preventDefault(); elegir(act); } else cerrar(); }
+      else if (e.key === "Escape" || e.key === "Tab") cerrar();
+    });
+    /* pointerdown no saca el foco del campo; el click elige (así se puede desplazar la lista con el dedo) */
+    caja.addEventListener("pointerdown", e => e.preventDefault());
+    caja.addEventListener("click", e => { const d = e.target.closest("[data-i]"); if (d) elegir(+d.dataset.i); });
+    input.addEventListener("blur", () => setTimeout(cerrar, 150));
+    return (input._rotulo = { cerrar, mostrar });
   }
 
     /* ---------- Interfaz ---------- */
@@ -330,7 +538,27 @@
   .fr-lado .fr-prop .g{grid-template-columns:1fr 1fr}
   @media print{.fr-rail,.fr-lado{display:none}.fr2{display:block;height:auto}}
   @media (max-width:900px){.fr2{grid-template-columns:1fr;height:auto}.fr-rail{flex-direction:row;flex-wrap:wrap;align-self:stretch}.fr-rail hr{width:1px;height:28px;border-top:0;border-left:1px solid #d6d8d0;margin:5px 3px}.fr2 .fr-lienzo{min-height:60vh}.fr-lado{max-height:70vh}}
-  @media (max-width:900px){.fr{grid-template-columns:1fr}.fr-pal{position:static;max-height:none}}`;
+  @media (max-width:900px){.fr{grid-template-columns:1fr}.fr-pal{position:static;max-height:none}}
+  .fr-tile small{font-size:.6rem;color:#7a7c74;font-weight:700;line-height:1}
+  .fr-mas{cursor:pointer}.fr-mas:hover circle:nth-child(2),.fr-mas:focus circle:nth-child(2){fill:#f9a01b}
+  .fr-lista th{text-align:left;font-size:.72rem;color:#55574f;padding:4px 8px;border-bottom:2px solid #232323}
+  .fr-lista td:nth-child(n+2),.fr-lista th:nth-child(n+2){text-align:center;white-space:nowrap;width:auto;font-weight:700}
+  .fr-lista tbody tr{cursor:pointer}.fr-lista tbody tr:hover td{background:#fff}.fr-lista tbody tr.on td{background:#fff3df}
+  .fr-lista tfoot td{font-weight:800;border-bottom:0;border-top:2px solid #232323}.fr-lista small{color:#55574f}
+  .fr-cn{display:inline-block;color:#fff;border-radius:6px;padding:0 .35em;font-size:.72rem;line-height:1.5}
+  .fr-sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:3px;background:#fff;border:1px solid #232323;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);max-height:220px;overflow:auto;padding:4px}
+  .fr-sug div{padding:.45em .7em;border-radius:8px;cursor:pointer;font-size:.9rem}.fr-sug div:hover,.fr-sug div.on{background:#232323;color:#fff}.fr-sug div b{color:#e07b00}.fr-sug div:hover b,.fr-sug div.on b{color:#f9a01b}
+  .fr-menu{position:fixed;z-index:60;width:320px;max-width:calc(100vw - 16px);max-height:min(70vh,560px);display:flex;flex-direction:column;background:#f7f7f3;border:1px solid #232323;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.28);overflow:hidden}
+  .fr-menu header{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 14px;background:#232323;color:#fff}
+  .fr-menu header b{flex:1;font-size:.86rem}.fr-menu header b span{color:#f9a01b}
+  .fr-menu header button{border:0;background:none;color:#fff;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;cursor:pointer}.fr-menu header button:hover{background:rgba(255,255,255,.14)}
+  .fr-menu header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .fr-menu .fr-mbus{margin:8px 10px 0;padding:.45em .8em;border:1px solid #c9cbc4;border-radius:10px;font:inherit;font-size:.9rem}
+  .fr-menu .fr-mbody{overflow:auto;padding:4px 10px 10px}.fr-menu h4{margin:10px 2px 6px;font-size:.74rem;color:#55574f;font-weight:800}
+  .fr-menu .fr-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .fr-menu .fr-tile.no{opacity:.4}
+  @media (max-width:600px){.fr-menu{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;border-radius:18px 18px 0 0;max-height:75vh}}
+  @media print{.fr-mas,.fr-menu,.fr-sug{display:none!important}}`;
 
   function montar(el, tb, alCambiar) {
     if (!document.getElementById("fr-css")) { const s = document.createElement("style"); s.id = "fr-css"; s.textContent = CSS; document.head.appendChild(s); }
@@ -358,14 +586,17 @@
     el.innerHTML = `<div class="fr2"><div class="fr-rail" id="fr-rail"></div><div class="fr-mid"><div class="fr-lienzo" id="fr-lz"><svg id="fr-svg" xmlns="http://www.w3.org/2000/svg"></svg></div><p class="fr-estado" id="fr-info"></p></div><aside class="fr-lado" id="fr-lado" data-t="comp"><div class="fr-tabs" id="fr-tabs"></div><div class="fr-panes"><div class="p-comp"><div class="fr-pal" id="fr-pal"></div></div><div class="p-prop"><div class="fr-prop" id="fr-prop"></div></div><div class="p-sim"><div class="fr-simp" id="fr-simp" hidden></div></div><div class="p-caja"><div class="fr-cab" id="fr-cab"></div></div><div class="p-lista"><div class="fr-lista" id="fr-lista"></div></div></div></aside></div>`;
     const $ = id => el.querySelector("#" + id), svg = $("fr-svg");
 
-    /* Paleta */
-    $("fr-pal").innerHTML = CAT.map(([id, nombre]) => `<h4>${nombre}</h4><div class="fr-tiles">${Object.keys(K).filter(k => K[k].cat === id).map(k => {
-      let inner, w, h;
+    /* Paleta: cada ficha es una variante del catálogo (data-v = índice en VARS) */
+    const ficha = (v, i) => {
+      const k = v.k; let inner, w, h;
       if (K[k].z === "c") { inner = `<g transform="translate(4,0)">${icono[k]({})}</g>`; w = 46; h = 42; }
       else if (K[k].z === "a") { inner = dibujarAcom({ p: K[k].def }, {}); w = 70; h = 40; }
-      else { const o = { k, p: Object.assign({}, K[k].def) }; w = modOf(o) * M; h = H; inner = `<g>${D[k](w, o.p, {})}</g>`; }
-      return `<button type="button" class="fr-tile" draggable="${K[k].z ? "false" : "true"}" data-k="${k}" title="Agregar ${esc(K[k].n)}"><svg viewBox="-2 -2 ${w + 4} ${h + 4}" preserveAspectRatio="xMidYMid meet">${inner}</svg><span>${esc(K[k].n)}</span></button>`;
-    }).join("")}</div>`).join("");
+      else { const o = { k, p: pDe(v) }; w = modOf(o) * M; h = H; inner = `<g>${D[k](w, o.p, {})}</g>`; }
+      const mods = K[k].z ? "" : `<small>${modOf({ k, p: pDe(v) })} mód.</small>`;
+      return `<button type="button" class="fr-tile" draggable="${K[k].z ? "false" : "true"}" data-v="${i}" title="Agregar ${esc(v.n)}"><svg viewBox="-2 -2 ${w + 4} ${h + 4}" preserveAspectRatio="xMidYMid meet">${inner}</svg><span>${esc(v.n)}</span>${mods}</button>`;
+    };
+    const fichas = soloRiel => CAT.map(([id, nombre]) => { const l = VARS.map((v, i) => [v, i]).filter(([v]) => v.cat === id && (!soloRiel || !K[v.k].z)); return l.length ? `<h4>${nombre}</h4><div class="fr-tiles">${l.map(([v, i]) => ficha(v, i)).join("")}</div>` : ""; }).join("");
+    $("fr-pal").innerHTML = fichas(false);
 
     function pintarCab() {
       const m = medidas(f);
@@ -398,8 +629,10 @@
       syncHist();
     }
     let ptab = "comp", ultSel = "", noAuto = false;
+    /* en el celular el panel queda debajo del tablero: ahí no va el catálogo (se agrega con el botón + de cada lugar libre) */
+    const angosto = window.matchMedia ? matchMedia("(max-width:900px)") : { matches: false };
     function pintarTabs() {
-      const t = modo === "sim" ? [["sim", "Simulación"], ["lista", "Lista"]] : [["comp", "Componentes"], ["prop", "Propiedades"], ["caja", "Caja"], ["lista", "Lista"]];
+      const t = modo === "sim" ? [["sim", "Simulación"], ["lista", "Lista"]] : (angosto.matches ? [] : [["comp", "Componentes"]]).concat([["prop", "Propiedades"], ["caja", "Caja"], ["lista", "Lista"]]);
       if (!t.some(x => x[0] === ptab)) ptab = t[0][0];
       $("fr-tabs").innerHTML = t.map(x => `<button type="button" data-ptab="${x[0]}" class="${x[0] === ptab ? "on" : ""}">${x[1]}</button>`).join(""); $("fr-lado").dataset.t = ptab;
     }
@@ -438,80 +671,110 @@
       }
       return d + `L${pts[pts.length - 1][0]} ${pts[pts.length - 1][1]}`;
     };
-    /* dA y dB: hacia dónde sale cada borne (-1 arriba, 1 abajo). Del mismo lado el cable hace una U. */
-    const camino = (x1, x2, y1, y2, lane, dA, dB) => {
-      lane = +lane || 0; dA = dA == null ? 1 : dA; dB = dB == null ? -dA : dB; const st = 28, ofs = (lane + 12) / 2; let pts;
-      if (dA !== dB) {
-        if (dA === -1) return camino(x2, x1, y2, y1, lane, dB, dA);
-        if (Math.abs(x1 - x2) < .5 && y2 > y1) return `M${x1} ${y1}L${x2} ${y2}`;
-        if (y2 - y1 >= 2 * st) { const ym = Math.min(y2 - st, Math.max(y1 + st, y1 + (y2 - y1) / 2 + lane)); pts = [[x1, y1], [x1, ym], [x2, ym], [x2, y2]]; }
-        else { const ya = y1 + st + ofs, yb = y2 - st - ofs, xs = Math.abs(x1 - x2) > 8 ? (x1 + x2) / 2 + lane * .4 : Math.max(x1, x2) + 16 + lane; pts = [[x1, y1], [x1, ya], [xs, ya], [xs, yb], [x2, yb], [x2, y2]]; }
-      } else {
-        const nivel = dA === -1 ? Math.min(y1, y2) - st - ofs : Math.max(y1, y2) + st + ofs;
-        pts = [[x1, y1], [x1, nivel], [x2, nivel], [x2, y2]];
-      }
-      return redondo(pts, 6);
-    };
     /* vista previa mientras se arrastra: sale del borne hacia su lado y llega al puntero con ángulos rectos */
     const caminoLibre = (x1, y1, d, x2, y2) => {
       const st = 28, enLado = (y2 - y1) * d >= st, ym = enLado ? y1 + (y2 - y1) / 2 : y1 + d * st;
       return redondo(Math.abs(x1 - x2) < .5 && enLado ? [[x1, y1], [x2, y2]] : [[x1, y1], [x1, ym], [x2, ym], [x2, y2]], 6);
     };
-    const cableSvg = (d, col, sel) => {
+    /* cable: por fuera el color del circuito (o carbón si es la alimentación general), por dentro el color del conductor */
+    const cableSvg = (d, col, sel, borde) => {
       const c = COLORES[col] || COLORES.gris;
-      return (sel ? `<path d="${d}" fill="none" stroke="#f9a01b" stroke-width="6.4" stroke-linejoin="round" opacity=".55"/>` : "") + `<path d="${d}" fill="none" stroke="#1d1d1d" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>` +
-        (c[1] === "bi" ? `<path d="${d}" fill="none" stroke="#2f8a4c" stroke-width="2.5" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f0c419" stroke-width="2.5" stroke-dasharray="4 4" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="${c[1]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="butt"/>`);
+      return (sel ? `<path d="${d}" fill="none" stroke="#f9a01b" stroke-width="6.4" stroke-linejoin="round" opacity=".55"/>` : "") + `<path d="${d}" fill="none" stroke="${borde || "#1d1d1d"}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+        (c[1] === "bi" ? `<path d="${d}" fill="none" stroke="#2f8a4c" stroke-width="1.7" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f0c419" stroke-width="1.7" stroke-dasharray="4 4" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="${c[1]}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="butt"/>`);
     };
-        function pintar() {
-      const g = G(f); R = modo === "sim" ? evaluar(f, sim) : null;
-      svg.setAttribute("viewBox", `0 0 ${g.W} ${g.Hh}`); svg.style.width = zoom + "%"; svg.classList.toggle("fr-sim", modo === "sim");
+    /* etiqueta "C1" sobre el tramo horizontal más largo: se lee también impreso en blanco y negro */
+    const etiquetaC = (pts, cn, ys) => {
+      let mejor = null; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; if (Math.abs(y0 - y1) < .01 && (!ys || ys.some(y => Math.abs(y - y0) < .01)) && (!mejor || Math.abs(x1 - x0) > mejor.l)) mejor = { l: Math.abs(x1 - x0), x: (x0 + x1) / 2, y: y0 }; }
+      if (!mejor || mejor.l < 14) return "";
+      const tx = `C${cn.n}`, w = 3 + tx.length * 2.1;
+      return `<g class="fr-tag"><rect x="${mejor.x - w / 2}" y="${mejor.y - 2.2}" width="${w}" height="4.4" rx="1.2" fill="#fff" stroke="${cn.col}" stroke-width=".7"/><text x="${mejor.x}" y="${mejor.y + 1.15}" font-size="3.1" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#1f201d">${tx}</text></g>`;
+    };
+    /* rótulo del circuito debajo del dispositivo: número del circuito y el nombre en renglones dentro de su ancho */
+    const rotuloSvg = (o, w, cn) => {
+      let y = H + 2, s2 = "";
+      if (cn) { s2 += `<rect x="${w / 2 - 5.4}" y="${y}" width="10.8" height="5.4" rx="1.4" fill="${cn.col}" stroke="#232323" stroke-width=".4"/><text x="${w / 2}" y="${y + 4}" font-size="3.6" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#fff">C${cn.n}</text>`; y += 6.4; }
+      if (o.rot) {
+        const fs = w <= M ? 3.6 : 4.4, maxC = Math.max(3, Math.floor((w - 2.4) / (fs * .6))), ls = envolver(o.rot, maxC, 5), lh = fs * 1.2;
+        s2 += `<rect x=".6" y="${y}" width="${w - 1.2}" height="${ls.length * lh + 1.8}" rx="1.6" fill="#fff" stroke="#9a9b95" stroke-width=".5"/>` +
+          ls.map((l, i) => `<text x="${w / 2}" y="${y + .9 + lh * (i + 1) - lh * .24}" font-size="${fs}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" fill="#1f201d">${esc(l)}</text>`).join("");
+        y += ls.length * lh + 2.6;
+      }
+      return { s: s2, y };
+    };
+    function pintar() {
+      R = modo === "sim" ? evaluar(f, sim) : null;
+      /* primero se calcula el recorrido; si los circuitos que bajan a las cargas no entran, se agranda el espacio debajo de la caja */
+      GAPX = 0; let g = G(f), TM = new Map(); const C = circuitos(f);
+      const mapa = () => { TM = new Map(); f.items.forEach(o => terminales(o, g, f).forEach(tt => TM.set(tt.id, tt))); };
+      mapa(); let RT = rutas(f, g, TM, C);
+      if (RT.falta > 0) { GAPX = Math.ceil(RT.falta); g = G(f); mapa(); RT = rutas(f, g, TM, C); }
       let s = `<defs><linearGradient id="fr-riel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe1e4"/><stop offset=".5" stop-color="#b9bcc2"/><stop offset="1" stop-color="#d4d6da"/></linearGradient></defs>`;
       s += `<rect x="${g.OX}" y="${TOP}" width="${g.cajaW}" height="${g.cajaH}" rx="7" fill="#f2f2ee" stroke="#8d8f88" stroke-width="1.6"/><rect x="${g.OX + 8}" y="${TOP + 8}" width="${g.cajaW - 16}" height="${g.cajaH - 16}" rx="4" fill="#eceae4" stroke="#c9cbc4" stroke-width=".8"/>`;
+      const mas = []; let filasTxt = "";
       for (let r = 0; r < f.filas; r++) {
-        const cy = TOP + MY + r * PASO + PASO / 2, rx = g.OX + MX - 5, rw = f.mpf * M + 10;
+        const cy = TOP + MY + r * PASO + PASO / 2, rx = g.OX + MX - 5, rw = f.mpf * M + 10, dy = cy - H / 2;
         s += `<rect x="${rx}" y="${cy - 17.5}" width="${rw}" height="35" fill="url(#fr-riel)" stroke="#8d8f88" stroke-width=".6"/>`;
-        for (let i = 0; i < f.mpf * 2; i++) s += `<rect x="${g.OX + MX + 3 + i * 9}" y="${cy - 2.2}" width="5" height="4.4" rx="2.2" fill="#8d8f88" opacity=".55"/>`;
+        /* una ranura y un número por módulo de 18 mm, así se cuentan los módulos a simple vista */
+        for (let i = 0; i < f.mpf; i++) { const mx = g.OX + MX + i * M; s += `<rect x="${mx + M / 2 - 3.5}" y="${cy - 2.2}" width="7" height="4.4" rx="2.2" fill="#8d8f88" opacity=".55"/><text x="${mx + M / 2}" y="${dy - 1.6}" font-size="2.8" text-anchor="middle" font-family="Archivo,Arial,sans-serif" fill="#9a9b95">${i + 1}</text>`; }
         for (let i = 0; i <= f.mpf; i++) s += `<line x1="${g.OX + MX + i * M}" y1="${cy - H / 2 - 2}" x2="${g.OX + MX + i * M}" y2="${cy + H / 2 + 2}" stroke="#bdbeb8" stroke-width=".35" stroke-dasharray="1.2 2.4"/>`;
         const ocup = f.items.filter(o => enRiel(o) && o.f === r && o.k !== "reserva").reduce((a, o) => a + modOf(o), 0);
-        s += `<text x="${g.OX + 12}" y="${cy - H / 2 - 40}" font-size="5.4" fill="#7a7c74" font-family="Archivo,Arial,sans-serif" font-weight="700">Fila ${r + 1} · ${ocup}/${f.mpf} módulos</text>`;
+        filasTxt += `<text x="${g.OX + 12}" y="${cy - H / 2 - 40}" font-size="5.4" fill="#7a7c74" stroke="#eceae4" stroke-width="2.4" paint-order="stroke" font-family="Archivo,Arial,sans-serif" font-weight="700">Fila ${r + 1} · ${ocup}/${f.mpf} módulos</text>`;
+        /* botón + en cada módulo libre: abre el catálogo y coloca ahí el elemento */
+        if (modo === "armar") for (let x = 0; x < f.mpf; x++) if (libre(f, r, x, 1)) { const px = g.OX + MX + x * M + M / 2;
+          mas.push(`<g class="fr-mas" data-mas="${r}:${x}" role="button" aria-label="Agregar en la fila ${r + 1}, módulo ${x + 1}"><circle cx="${px}" cy="${cy}" r="7.4" fill="transparent"/><circle cx="${px}" cy="${cy}" r="5.4" fill="#fff" stroke="#f9a01b" stroke-width="1.1"/><path d="M${px - 2.6} ${cy}h5.2M${px} ${cy - 2.6}v5.2" stroke="#232323" stroke-width="1.3" stroke-linecap="round"/></g>`); }
       }
-      const TM = new Map(); f.items.forEach(o => terminales(o, g, f).forEach(tt => TM.set(tt.id, tt)));
-      const hayCC = Object.values(sim.falla).includes("cc");
-      f.cables.forEach(c => {
-        const a = TM.get(c.a), b = TM.get(c.b); if (!a || !b) return;
-        const T = (a.tipo === "X" ? b.tipo : a.tipo) || "L1", lane = ({ L1: -12, L2: -6, L3: 0, N: 6, PE: 12, X: 0 })[T] || 0, d = camino(a.x, b.x, a.y, b.y, lane, a.lado === "t" ? -1 : 1, b.lado === "t" ? -1 : 1), cs = R && R.cable.get(c.id);
-        s += cableSvg(d, c.color || COLOR_AUTO[T] || "gris", c.id === selC) + `<path d="${d}" fill="none" stroke="transparent" stroke-width="9" data-cable="${c.id}" style="cursor:pointer"/>`;
+      const hayCC = Object.values(sim.falla).includes("cc"); let tags = "", maxY = 0;
+      RT.planes.forEach(pl => {
+        const c = pl.c, T = pl.T, d = redondo(pl.pts, 4), cs = R && R.cable.get(c.id); pl.pts.forEach(q => { maxY = Math.max(maxY, q[1]); });
+        s += cableSvg(d, c.color || COLOR_AUTO[T] || "gris", c.id === selC, pl.cn ? pl.cn.col : null) + `<path d="${d}" fill="none" stroke="transparent" stroke-width="7" data-cable="${c.id}" style="cursor:pointer"/>`;
         if (sim.flash && sim.t < sim.flash.hasta && sim.flash.ids.includes(c.id)) s += `<path class="fr-flujo cc" d="${d}"/>`;
         else if (cs && cs.vivo && (cs.I > 0 || T === "N" || T === "PE" ? cs.I > 0 : true)) s += `<path class="fr-flujo${hayCC && cs.I >= ISC * .5 ? " cc" : cs.I > 16 ? " alto" : ""}" d="${d}"/>`;
+        if (pl.cn && pl.tagY) tags += etiquetaC(pl.pts, pl.cn, pl.tagY);
       });
+      s += tags + filasTxt + mas.join("");
       f.items.forEach(o => {
         const p = pos(o, g, f), v = estadoVista(o);
         if (o.z === "c") { s += `<g class="fr-carga fr-dev${multi.has(o.id) ? " sel" : ""}" data-id="${o.id}" transform="translate(${p.x},${p.y})"><rect x="0" y="-4" width="${LW}" height="${LH}" rx="6" fill="transparent"/>${dibujarCarga(o, v)}</g>`; return; }
         if (o.z === "a") { s += `<g class="fr-dev${multi.has(o.id) ? " sel" : ""}" data-id="${o.id}" transform="translate(${p.x},${p.y})"><rect x="0" y="0" width="70" height="${TOP - 18}" rx="6" fill="transparent"/>${dibujarAcom(o, v)}</g>`; return; }
-        const w = modOf(o) * M, heat = sim.heat[o.id] || 0;
+        const w = modOf(o) * M, heat = sim.heat[o.id] || 0, rt = rotuloSvg(o, w, CABEZA.has(o.k) || RAMA.has(o.k) ? C.info.get(o.id) : null);
         s += `<g class="fr-dev${multi.has(o.id) ? " sel" : ""}" data-id="${o.id}" transform="translate(${p.x},${p.y})">${D[o.k](w, o.p, v)}${tornillos(o, g, f, p)}<rect x="0" y="0" width="${w}" height="${H}" fill="transparent"/>` +
-          (v.e === "trip" ? `<circle cx="${w - 5}" cy="5.5" r="3" fill="#c23b2c" class="fr-alarma"/>` : "") +
-          (modo === "sim" && heat > .05 ? `<rect x="3" y="${H + 13}" width="${w - 6}" height="2.6" rx="1.3" fill="#ddd"/><rect x="3" y="${H + 13}" width="${Math.min(1, heat) * (w - 6)}" height="2.6" rx="1.3" fill="${heat > .7 ? "#c23b2c" : "#f59e0b"}"/>` : "") +
-          (o.rot ? `<rect x="${w / 2 - Math.min(w / 2, 22)}" y="${H + 2}" width="${Math.min(w, 44)}" height="9" rx="1.6" fill="#fff" stroke="#9a9b95" stroke-width=".5"/><text x="${w / 2}" y="${H + 8.6}" font-size="5.2" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" fill="#1f201d">${esc(o.rot)}</text>` : "") + `</g>`;
+          (v.e === "trip" ? `<circle cx="${w - 5}" cy="5.5" r="3" fill="#c23b2c" class="fr-alarma"/>` : "") + rt.s +
+          (modo === "sim" && heat > .05 ? `<rect x="3" y="${rt.y + 1}" width="${w - 6}" height="2.6" rx="1.3" fill="#ddd"/><rect x="3" y="${rt.y + 1}" width="${Math.min(1, heat) * (w - 6)}" height="2.6" rx="1.3" fill="${heat > .7 ? "#c23b2c" : "#f59e0b"}"/>` : "") + `</g>`;
       });
       f.items.forEach(o => terminales(o, g, f).forEach(tt => {
         const cl = CLS[o.k], usado = f.cables.some(c => c.a === tt.id || c.b === tt.id), activo = previa === tt.id, en = R && R.vis.has(tt.id), ac = PUNTO[tt.tipo] || "#f9a01b";
-        const sobre = cl === "prot" || cl === "sw" || cl === "med" || cl === "tap" || cl === "carga" || cl === "junc";
+        const sobre = cl === "prot" || cl === "sw" || cl === "med" || cl === "tap" || cl === "carga" || cl === "junc", chico = cl === "junc" ? (o.k === "bornT" ? 2.6 : 3.4) : 7.2;
         let marca;
-        if (sobre) marca = `<circle cx="${tt.x}" cy="${tt.y}" r="${activo ? 8.4 : cl === "junc" ? 3.4 : 7.2}" fill="rgba(255,255,255,.01)" stroke="${en ? "#ffb300" : ac}" stroke-width="${en ? 2.4 : 1.7}"/>${usado ? `<circle cx="${tt.x}" cy="${tt.y}" r="1.7" fill="${ac}" stroke="#fff" stroke-width=".6"/>` : ""}`;
+        if (sobre) marca = `<circle cx="${tt.x}" cy="${tt.y}" r="${activo ? 8.4 : chico}" fill="rgba(255,255,255,.01)" stroke="${en ? "#ffb300" : ac}" stroke-width="${en ? 2.4 : cl === "junc" ? 1.1 : 1.7}"/>${usado ? `<circle cx="${tt.x}" cy="${tt.y}" r="1.4" fill="${ac}" stroke="#fff" stroke-width=".5"/>` : ""}`;
         else marca = `<circle cx="${tt.x}" cy="${tt.y}" r="${activo ? 4.8 : 3.4}" fill="${ac}" stroke="${en ? "#ffb300" : "#232323"}" stroke-width="${en ? 1.8 : .9}"/>${usado ? `<circle cx="${tt.x}" cy="${tt.y}" r="1.2" fill="#fff"/>` : ""}`;
         const ly = sobre ? (tt.lado === "t" ? tt.y + 11.4 : tt.y - 8.4) : (cl === "src" ? tt.y - 5.6 : tt.y + 8);
         s += `<g class="fr-term" data-term="${tt.id}">${marca}` + (tt.tipo !== "X" && !(cl === "junc") ? `<text x="${tt.x}" y="${ly}" font-size="3.2" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" fill="#55574f">${tt.tipo}</text>` : "") + `</g>`;
       }));
       s += `<path id="fr-prev" d="" fill="none" stroke="#f9a01b" stroke-width="1.2" stroke-dasharray="3 2.4" stroke-linejoin="round"/>`;
       if (!f.items.some(o => CLS[o.k] === "src")) s += `<text x="${g.W / 2}" y="13" text-anchor="middle" font-size="5" fill="#9a9b95" font-family="Archivo,Arial,sans-serif" font-weight="700">Sumá la acometida (bajada de línea) desde Componentes</text>`;
+      /* referencias de los circuitos (también para el impreso) */
+      let Hh = Math.max(g.Hh, maxY + 8);
+      const conCable = new Set(C.de.values()), usadosC = C.lista.filter(cn => conCable.has(cn.o.id) || cn.o.rot);
+      if (usadosC.length) {
+        const colW = 100, nCol = Math.max(1, Math.floor((g.W - 16) / colW)), x0 = (g.W - Math.min(nCol, usadosC.length) * colW) / 2, y0 = Hh + 6;
+        s += `<text x="${x0}" y="${y0}" font-size="4.6" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#232323">Circuitos</text>`;
+        usadosC.forEach((cn, i) => {
+          const x = x0 + (i % nCol) * colW, y = y0 + 5 + Math.floor(i / nCol) * 8, tx = (cn.o.rot || K[cn.o.k].n) + " · " + K[cn.o.k].d(cn.o.p);
+          s += `<path d="M${x} ${y + 2}h12" stroke="${cn.col}" stroke-width="3.6" stroke-linecap="round"/><path d="M${x} ${y + 2}h12" stroke="#fff" stroke-width="1" opacity=".6"/><rect x="${x + 14}" y="${y - .2}" width="9.4" height="4.4" rx="1.2" fill="#fff" stroke="${cn.col}" stroke-width=".7"/>` +
+            `<text x="${x + 18.7}" y="${y + 3.1}" font-size="3.1" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#1f201d">C${cn.n}</text><text x="${x + 26}" y="${y + 3.4}" font-size="3.8" font-family="Archivo,Arial,sans-serif" fill="#1f201d">${esc(tx.length > 40 ? tx.slice(0, 39) + "…" : tx)}</text>`;
+        });
+        Hh = y0 + 5 + Math.ceil(usadosC.length / nCol) * 8 + 4;
+      }
+      svg.setAttribute("viewBox", `0 0 ${g.W} ${Hh}`); svg.style.width = zoom + "%"; svg.classList.toggle("fr-sim", modo === "sim");
       svg.innerHTML = s; svg._TM = TM;
     }
+    /* Tabla de elementos del tablero, uno por renglón, con polos y módulos que ocupa */
     function lista() {
-      const c = {};
-      f.items.filter(o => enRiel(o) && !K[o.k].sinLista).forEach(o => { const d = K[o.k].d(o.p); c[d] = (c[d] || 0) + 1; });
-      const ks = Object.keys(c).sort();
-      $("fr-lista").innerHTML = `<h3 style="margin:0 0 8px">Lista de materiales</h3>` + (ks.length ? `<table>${ks.map(k => `<tr><td>${esc(k)}</td><td>${c[k]}</td></tr>`).join("")}</table>` : `<p style="margin:0;color:#55574f">Agregá dispositivos desde el panel de la izquierda.</p>`);
+      const its = f.items.filter(o => enRiel(o) && !K[o.k].sinLista).sort((a, b) => a.f - b.f || a.x - b.x), C = circuitos(f), tot = f.filas * f.mpf;
+      $("fr-lista").innerHTML = `<h3 style="margin:0 0 8px">Elementos del tablero</h3>` + (its.length ? `<table><thead><tr><th>Elemento</th><th>Polos</th><th>Mód.</th><th>Lugar</th></tr></thead><tbody>${its.map(o => {
+        const cn = C.info.get(o.id);
+        return `<tr data-id="${o.id}"${multi.has(o.id) ? ' class="on"' : ""}><td>${cn ? `<b class="fr-cn" style="background:${cn.col}">C${cn.n}</b> ` : ""}${esc(K[o.k].d(o.p))}${o.rot ? `<br><small>${esc(o.rot)}</small>` : ""}</td><td>${o.p.polos != null ? esc(polTxt(o.p)) : o.k === "detfase" ? "3F" : "—"}</td><td>${modOf(o)}</td><td>F${o.f + 1} · ${o.x + 1}</td></tr>`;
+      }).join("")}</tbody><tfoot><tr><td colspan="2">Total ocupado</td><td>${usados(f)}</td><td>de ${tot}</td></tr></tfoot></table>` : `<p style="margin:0;color:#55574f">Agregá dispositivos con el botón + de cada lugar libre o desde Componentes.</p>`);
     }
     function prop() {
       const sg = [...multi].join(",") + "|" + selC;
@@ -523,23 +786,29 @@
         box.querySelector("#fm-dup").onclick = () => { copiar(); pegar(); }; box.querySelector("#fm-cp").onclick = copiar; box.querySelector("#fm-del").onclick = () => quitarVarios([...multi]); return;
       }
       if (selC) { const cb = f.cables.find(c => c.id === selC); if (!cb) { selC = null; return; } const T = tipoDe(cb.a) === "X" ? tipoDe(cb.b) : tipoDe(cb.a); box.innerHTML = `<h3 style="margin:0 0 10px">Cable</h3><div class="g"><div><label for="fp-col">Color</label><select id="fp-col">${Object.keys(COLORES).map(k => `<option value="${k}"${k === (cb.color || COLOR_AUTO[T]) ? " selected" : ""}>${COLORES[k][0]}</option>`).join("")}</select></div></div><div style="margin-top:12px"><button type="button" class="btn chico peligro" id="fp-qc">Quitar cable</button></div>`; box.querySelector("#fp-col").onchange = e => { cb.color = e.target.value; guardar(); pintar(); }; box.querySelector("#fp-qc").onclick = () => { f.cables = f.cables.filter(c => c.id !== selC); selC = null; todo(); }; return; }
-      if (!o) { box.innerHTML = `<p style="margin:0;color:#55574f">Tocá un dispositivo para editarlo o arrastralo. Unir dos puntos arma un cable. Colores habituales: fases marrón, negro y rojo; neutro celeste; tierra verde-amarillo.</p>`; return; }
+      if (!o) { box.innerHTML = `<p style="margin:0;color:#55574f">Tocá el + de un lugar libre para agregar un elemento ahí. Tocá un dispositivo para editarlo o arrastralo (con el mouse o con el dedo) para moverlo. Unir dos puntos arma un cable; cada circuito lleva su color y su número (C1, C2…). Colores habituales: fases marrón, negro y rojo; neutro celeste; tierra verde-amarillo.</p>`; return; }
       const k = K[o.k];
-      box.innerHTML = `<h3 style="margin:0 0 10px">${esc(k.n)}</h3><div class="g">${enRiel(o) ? `<div><label for="fp-rot">Rótulo (circuito)</label><input id="fp-rot" value="${esc(o.rot || "")}" placeholder="Luces, Tomas…"></div>` : ""}` +
+      box.innerHTML = `<h3 style="margin:0 0 10px">${esc(k.n)}</h3><div class="g">${enRiel(o) ? `<div class="fr-rot-c"><label for="fp-rot">Rótulo (circuito)</label><input id="fp-rot" value="${esc(o.rot || "")}" placeholder="Escribí o elegí: Tomas, Iluminación…" autocomplete="off"></div>` : ""}` +
         k.campos.map(c => {
           if (c === "n") return `<div><label for="fp-n">Módulos</label><input id="fp-n" type="number" min="1" max="${k.nmax || 12}" value="${o.p.n}"></div>`;
           if (c === "rango") return `<div><label for="fp-rango">Rango (A)</label><input id="fp-rango" value="${esc(o.p.rango)}"></div>`;
           if (c === "w") return `<div><label for="fp-w">Potencia (W)</label><input id="fp-w" type="number" min="10" step="10" value="${o.p.w}"></div>`;
-          const [l, op] = OPC[c], lst = op(k);
-          return `<div><label for="fp-${c}">${l}</label><select id="fp-${c}">${lst.map(v => `<option value="${v}"${String(v) === String(o.p[c]) ? " selected" : ""}>${v === "mono" ? "Monofásica 220 V" : v === "tri" ? "Trifásica 380 V" : v}</option>`).join("")}</select></div>`;
+          const [l, op] = OPC[c], lst = op(k), actual = o.p[c] != null ? o.p[c] : k.def[c];
+          const etq = v => (c === "polos" ? `${POL_LARGO[v] || v + "P"} · ${polN({ polos: v })} mód.` : v === "mono" ? "Monofásica 220 V" : v === "tri" ? "Trifásica 380 V" : c === "clase" ? `Tipo ${v}` : v);
+          return `<div><label for="fp-${c}">${l}</label><select id="fp-${c}">${lst.map(v => `<option value="${v}"${String(v) === String(actual) ? " selected" : ""}>${etq(v)}</option>`).join("")}</select></div>`;
         }).join("") + `</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn chico claro" id="fp-dup">Duplicar</button><button type="button" class="btn chico peligro" id="fp-del">Quitar</button></div>`;
       const cambiar = (clave, valor) => {
         const prev = JSON.stringify(o.p), antes = enRiel(o) ? modOf(o) : 0;
-        if (clave === "n") o.p.n = Math.max(1, Math.min(k.nmax || 12, +valor || 1)); else if (clave === "polos") o.p.polos = +valor; else if (clave === "w") o.p.w = Math.max(10, +valor || 10); else o.p[clave] = valor;
-        if (enRiel(o) && modOf(o) !== antes && !libre(f, o.f, o.x, modOf(o), o.id)) { o.p = JSON.parse(prev); aviso("No hay lugar en esa fila para ese ancho"); prop(); return; }
-        guardar(); pintar(); lista(); info();
+        if (clave === "n") o.p.n = Math.max(1, Math.min(k.nmax || 12, +valor || 1)); else if (clave === "polos") o.p.polos = valor === "1N" ? "1N" : +valor; else if (clave === "w") o.p.w = Math.max(10, +valor || 10); else o.p[clave] = valor;
+        /* si ahora ocupa más módulos, los de la derecha se corren; si no entra en la fila, se deja como estaba */
+        if (enRiel(o) && modOf(o) > antes && !libre(f, o.f, o.x, modOf(o), o.id)) {
+          const mov = o.x + modOf(o) <= f.mpf ? correr(f, o.f, o.x, modOf(o), o.id) : null;
+          if (!mov) { o.p = JSON.parse(prev); aviso("No entra en esa fila con ese ancho: liberá lugar o movelo a otra fila"); prop(); return; }
+          mov.forEach(([q, nx]) => { q.x = nx; });
+        }
+        todo();
       };
-      const rot = box.querySelector("#fp-rot"); if (rot) rot.oninput = e => { o.rot = e.target.value; guardar(); pintar(); };
+      const rot = box.querySelector("#fp-rot"); if (rot) { rot.oninput = e => { o.rot = e.target.value; guardar(); pintar(); lista(); }; buscarRotulo(rot, { extra: f.items.map(q => q.rot), alElegir: v => { o.rot = v; guardar(); pintar(); lista(); } }); }
       k.campos.forEach(c => { const i = box.querySelector("#fp-" + c); if (i) i.onchange = e => cambiar(c, e.target.value); });
       box.querySelector("#fp-del").onclick = () => quitar(o.id);
       box.querySelector("#fp-dup").onclick = () => { if (!enRiel(o)) { if (o.z === "a") return aviso("Hay una sola acometida"); const n = { id: uid(), k: o.k, p: Object.assign({}, o.p), z: o.z }; f.items.push(n); sel = n.id; multi = new Set([n.id]); return todo(); } const h = hueco(f, modOf(o), o.f); if (!h) return aviso("No hay lugar libre en el tablero"); const n = { id: uid(), k: o.k, p: Object.assign({}, o.p), rot: o.rot, f: h.f, x: h.x }; f.items.push(n); sel = n.id; multi = new Set([n.id]); todo(); };
@@ -622,12 +891,40 @@
       ptab = m === "sim" ? "sim" : "comp"; ultSel = ""; pintarTabs(); pintarRail(); pintarCab(); info(); pintar(); prop(); panelSim();
     }
 
-    function agregar(k, fila, x) {
-      const kk = K[k], it = { id: uid(), k, p: Object.assign({}, kk.def) };
+    /* vi: índice de la variante en VARS. Con fila y x lo pone en ese lugar (corriendo los de la derecha si hace falta). */
+    function agregar(vi, fila, x) {
+      const v = VARS[vi]; if (!v) return; const k = v.k, kk = K[k], it = { id: uid(), k, p: pDe(v) };
       if (kk.z === "a") { if (f.items.some(o => o.z === "a")) return aviso("Ya hay una acometida"); it.z = "a"; }
       else if (kk.z === "c") { it.z = "c"; }
-      else { const m = modOf(it); it.rot = ""; if (fila != null && libre(f, fila, x, m)) { it.f = fila; it.x = x; } else { const h = hueco(f, m, sel ? (f.items.find(i => i.id === sel) || {}).f || 0 : 0); if (!h) return aviso("No hay lugar libre en el tablero"); it.f = h.f; it.x = h.x; } }
+      else {
+        const m = modOf(it); it.rot = "";
+        if (fila != null) { const u = ubicar(f, fila, x, m); if (!u) return aviso(`No entra en la fila ${fila + 1}: ocupa ${m} módulos`); u.mov.forEach(([q, nx]) => { q.x = nx; }); it.f = u.f; it.x = u.x; }
+        else { const h = hueco(f, m, sel ? (f.items.find(i => i.id === sel) || {}).f || 0 : 0); if (!h) return aviso("No hay lugar libre en el tablero"); it.f = h.f; it.x = h.x; }
+      }
       f.items.push(it); sel = it.id; multi = new Set([it.id]); noAuto = true; todo();
+    }
+    /* Menú del botón +: el mismo catálogo, solo lo que va en el riel; se elige y queda en ese lugar */
+    let menu = null;
+    const cerrarMenu = () => { if (menu) { menu.remove(); menu = null; document.removeEventListener("pointerdown", fueraMenu, true); } };
+    const fueraMenu = e => { if (menu && !menu.contains(e.target)) { cerrarMenu(); } };
+    function abrirMenu(fila, x, cx, cy) {
+      cerrarMenu();
+      menu = document.createElement("div"); menu.className = "fr-menu"; menu.setAttribute("role", "dialog"); menu.setAttribute("aria-label", "Agregar elemento");
+      menu.innerHTML = `<header><b>Agregar en fila ${fila + 1} · <span>módulo ${x + 1}</span></b><button type="button" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><input class="fr-mbus" type="search" placeholder="Buscar: térmica, diferencial…" aria-label="Buscar elemento" autocomplete="off"><div class="fr-mbody">${fichas(true)}</div>`;
+      document.body.appendChild(menu);
+      const marcarCaben = () => menu.querySelectorAll(".fr-tile").forEach(b => { const v = VARS[+b.dataset.v], m = modOf({ k: v.k, p: pDe(v) }); b.classList.toggle("no", !ubicar(f, fila, x, m)); });
+      marcarCaben();
+      if (innerWidth > 600) { const r = menu.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2)) + "px"; menu.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, cy + 14)) + "px"; }
+      const bus = menu.querySelector(".fr-mbus");
+      bus.oninput = () => { const q = bus.value; menu.querySelectorAll(".fr-tile").forEach(b => { b.hidden = !!q && !filtrarRotulos(q, [VARS[+b.dataset.v].n + " " + K[VARS[+b.dataset.v].k].n]).length; }); menu.querySelectorAll(".fr-menu h4").forEach(h => { const t = h.nextElementSibling; h.hidden = t && ![...t.children].some(b => !b.hidden); }); };
+      bus.onkeydown = e => { if (e.key === "Escape") cerrarMenu(); if (e.key === "Enter") { const b = [...menu.querySelectorAll(".fr-tile")].find(b2 => !b2.hidden && !b2.classList.contains("no")); if (b) { e.preventDefault(); cerrarMenu(); agregar(+b.dataset.v, fila, x); } } };
+      menu.addEventListener("click", e => {
+        if (e.target.closest("[data-cerrar]")) return cerrarMenu();
+        const b = e.target.closest(".fr-tile"); if (!b) return;
+        cerrarMenu(); agregar(+b.dataset.v, fila, x);
+      });
+      if (innerWidth > 600) bus.focus();
+      setTimeout(() => document.addEventListener("pointerdown", fueraMenu, true), 0);
     }
 
     /* Cablear solo: acometida -> general -> diferencial -> protecciones -> cargas */
@@ -640,11 +937,13 @@
       const pasar = o => polosDe(o).forEach(tp => { if (up[tp]) { w(up[tp], `${o.id}:t${tp}`, tp); up[tp] = `${o.id}:b${tp}`; } });
       rail.filter(o => ["medidor1", "medidor3", "amperimetro"].includes(o.k)).forEach(pasar);
       const G1 = rail.find(o => o.k === "general"), D1 = rail.find(o => o.k === "difer"); if (G1) pasar(G1); if (D1) pasar(D1);
-      const bn = rail.find(o => o.k === "barraN"), bt = rail.find(o => o.k === "barraT"); let ni = 0, ti = 0;
+      const bn = rail.find(o => o.k === "barraN"), bt = rail.find(o => o.k === "barraT"), dsb = !bn && rail.find(o => o.k === "distrib"), btt = !bt && rail.find(o => o.k === "bornT"); let ni = 0, ti = 0;
       if (bn && up.N) w(up.N, `${bn.id}:tN0`, "N");
+      if (dsb && up.N) { w(up.N, `${dsb.id}:bN0`, "N"); ni = 1; }
       if (bt && up.PE) w(up.PE, `${bt.id}:tPE0`, "PE");
-      const neutro = () => (bn ? `${bn.id}:bN${ni++ % modOf(bn)}` : up.N), tierra = () => (bt ? `${bt.id}:bPE${ti++ % modOf(bt)}` : up.PE);
-      rail.filter(o => ["voltimetro", "piloto", "monitor", "dps", "fuente"].includes(o.k)).forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); }));
+      if (btt && up.PE) { w(up.PE, `${btt.id}:tPE0`, "PE"); ti = 0; }
+      const neutro = () => (bn ? `${bn.id}:bN${ni++ % modOf(bn)}` : dsb ? `${dsb.id}:bN${ni++ % DIST_N}` : up.N), tierra = () => (bt ? `${bt.id}:bPE${ti++ % modOf(bt)}` : btt ? `${btt.id}:bPE${2 + ti++ % 13}` : up.PE);
+      rail.filter(o => ["voltimetro", "piloto", "monitor", "detfase", "dps", "fuente"].includes(o.k)).forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); }));
       const ramas = rail.filter(o => ["termo", "fusible", "guardamotor", "contactor"].includes(o.k)), tieneN = {};
       ramas.forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); if (tp === "N") tieneN[o.id] = 1; }));
       f.items.filter(o => o.z === "c").forEach((c, i) => {
@@ -673,6 +972,7 @@
       const ac = e.target.closest("[data-ac]");
       if (ac) { const fn = { armar: () => cambiarModo("armar"), sim: () => cambiarModo("sim"), undo: deshacer, redo: rehacer, copy: copiar, cut: cortar, paste: pegar, dup: () => { copiar(); pegar(); }, selall: selTodo, del: borrarSel, auto: cablear, quitarc: () => { f.cables = []; todo(); }, zin: () => zoomPor(12), zout: () => zoomPor(-12), fit: ajustar }[ac.dataset.ac]; if (fn) fn(); return; }
       const pt = e.target.closest("[data-ptab]"); if (pt) return verTab(pt.dataset.ptab);
+      const fila = e.target.closest(".fr-lista tbody tr[data-id]"); if (fila && modo === "armar") { sel = fila.dataset.id; multi = new Set([sel]); selC = null; pintar(); prop(); return; }
       const m = e.target.closest("[data-modo]"); if (m) return cambiarModo(m.dataset.modo);
       if (e.target.id === "fr-undo") return deshacer();
       if (e.target.id === "fr-redo") return rehacer();
@@ -684,12 +984,12 @@
       if (f.items.some(o => enRiel(o) && (o.f >= filas || o.x + modOf(o) > mpf))) { aviso("Hay dispositivos fuera de esa medida. Movelos o quitalos primero."); pintarCab(); return; }
       f.filas = filas; f.mpf = mpf; if (manual) f.preset = (PRESETS.find(p => p[2] === filas && p[3] === mpf) || ["x"])[0]; f.ancho = ""; f.alto = ""; todo();
     }
-    $("fr-pal").addEventListener("click", e => { const b = e.target.closest(".fr-tile"); if (b) agregar(b.dataset.k); });
-    $("fr-pal").addEventListener("dragstart", e => { const b = e.target.closest(".fr-tile"); if (b) e.dataTransfer.setData("text/fr", b.dataset.k); });
+    $("fr-pal").addEventListener("click", e => { const b = e.target.closest(".fr-tile"); if (b) agregar(+b.dataset.v); });
+    $("fr-pal").addEventListener("dragstart", e => { const b = e.target.closest(".fr-tile"); if (b) e.dataTransfer.setData("text/fr", b.dataset.v); });
     const aPunto = (cx, cy) => { const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
     const celda = (p, mod, offX) => { const g = G(f), fila = Math.max(0, Math.min(f.filas - 1, Math.floor((p.y - TOP - MY) / PASO))); const x = Math.round((p.x - g.OX - MX - offX) / M); return { f: fila, x: Math.max(0, Math.min(f.mpf - mod, x)) }; };
     svg.addEventListener("dragover", e => e.preventDefault());
-    svg.addEventListener("drop", e => { e.preventDefault(); const k = e.dataTransfer.getData("text/fr"); if (!k || modo === "sim" || K[k].z) return; const it = { k, p: Object.assign({}, K[k].def) }, m = modOf(it), p = aPunto(e.clientX, e.clientY), c = celda(p, m, m * M / 2); agregar(k, c.f, c.x); });
+    svg.addEventListener("drop", e => { e.preventDefault(); const vi = e.dataTransfer.getData("text/fr"), v = VARS[+vi]; if (vi === "" || !v || modo === "sim" || K[v.k].z) return; const m = modOf({ k: v.k, p: pDe(v) }), p = aPunto(e.clientX, e.clientY), c = celda(p, m, m * M / 2); agregar(+vi, c.f, c.x); });
 
     /* Puntero: terminales, cables, dispositivos */
     function crearCable(a, b) {
@@ -698,7 +998,7 @@
       if (f.cables.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a))) return;
       const T = tipoDe(a) === "X" ? tipoDe(b) : tipoDe(a); f.cables.push({ id: uid(), a, b, color: COLOR_AUTO[T] || "gris" }); selC = null; todo();
     }
-    const NS = "http://www.w3.org/2000/svg";
+    const NS = "http://www.w3.org/2000/svg", capturar = e => { try { svg.setPointerCapture(e.pointerId); } catch (x) { } };
     function dibujarMarco() {
       let r = svg.querySelector("#fr-marco"); if (!r) { r = document.createElementNS(NS, "rect"); r.id = "fr-marco"; r.setAttribute("fill", "rgba(249,160,27,.12)"); r.setAttribute("stroke", "#f9a01b"); r.setAttribute("stroke-width", ".9"); r.setAttribute("stroke-dasharray", "3 2"); svg.appendChild(r); }
       r.setAttribute("x", Math.min(marco.x0, marco.x1)); r.setAttribute("y", Math.min(marco.y0, marco.y1)); r.setAttribute("width", Math.abs(marco.x1 - marco.x0)); r.setAttribute("height", Math.abs(marco.y1 - marco.y0));
@@ -711,6 +1011,8 @@
       multi = new Set([...m.base, ...dentro.map(o => o.id)]); sel = multi.size ? [...multi][0] : null; selC = null; pintar(); prop();
     }
     svg.addEventListener("pointerdown", e => {
+      const mas = e.target.closest(".fr-mas");
+      if (mas && modo === "armar") { e.preventDefault(); const [r, x] = mas.dataset.mas.split(":").map(Number); if (previa) { previa = null; pintar(); } abrirMenu(r, x, e.clientX, e.clientY); return; }
       const term = e.target.closest(".fr-term");
       if (term && modo === "armar") { const id = term.dataset.term; if (!previa) { previa = id; pintar(); } else { const a = previa; previa = null; crearCable(a, id); } return; }
       const cab = e.target.closest("[data-cable]");
@@ -718,7 +1020,7 @@
       const g = e.target.closest(".fr-dev");
       if (!g) {
         if (previa) { previa = null; pintar(); }
-        if (modo === "armar") { const p = aPunto(e.clientX, e.clientY); marco = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, suma: e.shiftKey, base: e.shiftKey ? new Set(multi) : new Set() }; selC = null; svg.setPointerCapture(e.pointerId); }
+        if (modo === "armar") { const p = aPunto(e.clientX, e.clientY); marco = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, suma: e.shiftKey, base: e.shiftKey ? new Set(multi) : new Set() }; selC = null; capturar(e); }
         else if (sel) { sel = null; multi = new Set(); pintar(); prop(); panelSim(); }
         return;
       }
@@ -736,7 +1038,7 @@
       sel = o.id; prop();
       if (!enRiel(o)) { pintar(); return; }
       const grupo = f.items.filter(q => multi.has(q.id) && enRiel(q)).map(q => ({ it: q, f: q.f, x: q.x })), p = aPunto(e.clientX, e.clientY), gg = G(f);
-      arrastre = { it: o, grupo, off: p.x - (gg.OX + MX + o.x * M), mov: false, ok: false, d: { f: 0, x: 0 }, antes: yaDentro }; svg.setPointerCapture(e.pointerId); pintar();
+      arrastre = { it: o, grupo, off: p.x - (gg.OX + MX + o.x * M), mov: false, ok: false, d: { f: 0, x: 0 }, antes: yaDentro }; capturar(e); pintar();
     });
     svg.addEventListener("pointermove", e => {
       if (marco) { const p = aPunto(e.clientX, e.clientY); marco.x1 = p.x; marco.y1 = p.y; dibujarMarco(); return; }
@@ -761,6 +1063,7 @@
       if (!document.body.contains(el)) return document.removeEventListener("keydown", h);
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+      if (e.key === "Escape" && menu) { cerrarMenu(); return; }
       if (e.key === "Escape") { if (previa) { previa = null; pintar(); } else if (multi.size || selC) { multi = new Set(); sel = null; selC = null; pintar(); prop(); panelSim(); } return; }
       if (!ctrl && !e.altKey && k === "s") { cambiarModo("sim"); return; }
       if (!ctrl && !e.altKey && k === "a") { cambiarModo("armar"); return; }
@@ -780,15 +1083,18 @@
       }
     });
     el._exportar = () => {
-      const s = svg.outerHTML.replace(/class="[^"]*"/g, "").replace(/style="[^"]*"/, "").replace("<svg ", '<svg width="1600" ');
+      const cl = svg.cloneNode(true); cl.querySelectorAll(".fr-mas,.fr-ghost,#fr-prev,#fr-marco").forEach(x => x.remove());
+      const s = cl.outerHTML.replace(/class="[^"]*"/g, "").replace(/style="[^"]*"/, "").replace("<svg ", '<svg width="1600" ');
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>' + s], { type: "image/svg+xml" })); a.download = (tb.nombre || "tablero").replace(/[^\w-]+/g, "-") + "-frente.svg"; a.click();
     };
     hist = [snap()]; hpos = 0; hsig = hist[0];
     pintarTabs(); pintarRail();
+    if (angosto.addEventListener) angosto.addEventListener("change", () => { if (document.body.contains(el)) pintarTabs(); });
     todo();
     let guardado = null; try { guardado = localStorage.getItem("fr-zoom"); } catch (e) { }
     requestAnimationFrame(() => { if (!guardado) ajustar(); });
     return { exportar: el._exportar, _tick: tick, _modo: cambiarModo, _st: () => ({ f, sim, R }) };
   }
-  window.Frente = { montar, contar: tb => (tb && tb.frente ? tb.frente.items.length : 0) };
+  window.Frente = { montar, contar: tb => (tb && tb.frente ? tb.frente.items.length : 0), buscarRotulo, ROTULOS,
+    /* para pruebas */ _int: { K, VARS, pDe, modOf, polN, polTxt, polosDe, ubicar, correr, filtrarRotulos, envolver, circuitos, rutas, terminales, G, juncBornes, evaluar } };
 })();
