@@ -605,6 +605,9 @@ body.con-filtros .barra-sup>.busca,body.con-filtros #b-crear{display:none!import
 .sel-lista li[aria-selected=true]{background:var(--degradado);color:var(--carbon)}
 @media print{
   body{background:#fff}.lado,.no-print,.toast{display:none!important}
+  /* Al imprimir o exportar a PDF sale SOLO el documento: nada de menús, botones flotantes, barras, avisos ni diálogos */
+  .barra-sup,.barra-ctx,#barra-ctx,#barra-sup,.menu-acc,#menu-acc,.menu-cfg,.menu-ctx,.menu-crear,.mas,.mas-crear,.voz,.voz-fab,.pres-fab,.sel-lista,.q-res,.login,.cli-sug,.con-sug,.bita-mas,dialog,[role="menu"],[role="dialog"],[data-tip]::after,[data-tip]::before,.fr-menu,.sw-aviso,body::before{display:none!important}
+  body.menu-abierto::before{display:none!important}
   .app{display:block}main{padding:0}
   .doc{box-shadow:none;padding:0;max-width:none}
   /* Presupuesto en A4: sigue en varias hojas con márgenes y nada se corta a la mitad. Las barras las pone @page a4 en el margen */
@@ -2180,6 +2183,44 @@ function vTableros(){tabModo="frente";
   <div class="tabla-w"><table class="t"><thead><tr><th>Tablero</th><th>Cliente</th><th>Modificado</th><th class="num">Elementos</th><th></th></tr></thead><tbody>${l.map(t=>`<tr><td><a href="#tablero/${t.id}" data-frente="1">${esc(t.nombre)}</a></td><td>${t.cid?`<a href="#cliente/${t.cid}">${esc(nomCorto(cli(t.cid)))}</a>`:"—"}</td><td>${fecha(t.fecha)}</td><td class="num">${contarTab(t)}</td><td class="num"><a class="btn chico pri" href="#tablero/${t.id}">Abrir</a></td></tr>`).join("")||'<tr><td colspan="5"><div class="vacio">Todavía no diseñaste ningún tablero.</div></td></tr>'}</tbody></table></div>`;
 }
 let tabModo="frente",frenteApi=null;
+/* Unifilar generado desde el frente: acometida -> general -> diferenciales -> térmicas -> cargas.
+   Cada térmica cuelga del diferencial que tiene a su izquierda (en orden de fila y módulo), como en el tablero real. */
+const frenteSig=t=>{const f=t.frente;return f?JSON.stringify([(f.items||[]).map(o=>[o.k,o.f,o.x,o.p,o.rot]),f.preset]):""};
+function unifilarDesdeFrente(t){
+  const f=t.frente;if(!f||!(f.items||[]).length)return null;
+  const hash=(a,b)=>{const q=[a,b].sort().join("|");let u=2166136261;for(let i=0;i<q.length;i++){u^=q.charCodeAt(i);u=Math.imul(u,16777619)}return"w_"+(u>>>0).toString(36)};
+  const riel=f.items.filter(o=>!o.z||o.z==="r").slice().sort((a,b)=>(a.f||0)-(b.f||0)||(a.x||0)-(b.x||0));
+  const acom=f.items.find(o=>o.k==="acometida"),gral=riel.find(o=>o.k==="general");
+  const gruposDif=[],sueltas=[];let actual=null;
+  riel.forEach(o=>{
+    if(o.k==="difer"){actual={d:o,t:[]};gruposDif.push(actual)}
+    else if(o.k==="termo"||o.k==="fusible"||o.k==="guardamotor"){(actual?actual.t:sueltas).push(o)}
+  });
+  const elementos=[],layout={},buses=[],wires=[];let nC=0;
+  const E=(id,kind,x,y,name,params)=>{elementos.push(Object.assign({id,kind,name},params?{params}:{}));layout[id]={at:[x,y]}};
+  const W=(a,b)=>wires.push({id:hash(a,b),ends:[a,b]});
+  const B=(id,x,y,span,name)=>buses.push({id,name,layout:{at:[x,y],span}});
+  const PASO=130,Y0=0;
+  const polos=o=>({1:"1P","1N":"1P+N",2:"2P",3:"3P",4:"4P"})[o.p&&o.p.polos]||"";
+  const nombreT=o=>o.k==="termo"?(polos(o)+" "+(o.p.curva||"")+(o.p.amp||"")+" A").trim():o.k==="fusible"?"Fusible "+(o.p.amp||"")+" A":"GM "+(o.p.rango||"")+" A";
+  const hojas=g=>g.map(o=>({o,n:++nC}));
+  const dif=gruposDif.map(g=>({d:g.d,h:hojas(g.t)})),sue=hojas(sueltas);
+  const total=dif.reduce((s,g)=>s+Math.max(1,g.h.length),0)+sue.length;
+  const ancho=Math.max(1,total)*PASO;
+  E("L1","grid-source",ancho/2,Y0,acom&&acom.p&&acom.p.tipo==="tri"?"Red trifásica 3x380/220 V":"Red monofásica 220 V");
+  let prev="L1.t_bottom",y=Y0+90;
+  if(gral){E("QF1","breaker",ancho/2,y+30,"Interruptor general "+(gral.p.amp||"")+" A");W(prev,"QF1.t1");prev="QF1.t2";y+=110}
+  B("B1",ancho/2,y+10,Math.max(ancho,160),"Barra principal");W(prev,"B1");
+  let cx=0,qn=gral?1:0;const yD=y+100,yB=yD+110,yT=yB+60,yL=yT+100;
+  const hoja=(g,h,x,bus)=>{qn++;const id="QF"+qn;E(id,"breaker",x,yT,"C"+h.n+" · "+nombreT(h.o));W(bus,id+".t1");
+    const l="LD"+h.n;E(l,"load",x,yL,h.o.rot||("Circuito "+h.n),{});W(id+".t2",l+".t_top")};
+  dif.forEach((g,i)=>{const n=Math.max(1,g.h.length),x0=cx*PASO,x1=(cx+n)*PASO,xm=(x0+x1)/2;qn++;const id="QF"+qn;
+    E(id,"breaker",xm,yD,"Diferencial "+polos(g.d)+" "+(g.d.p.amp||"")+" A / "+(g.d.p.sens||"")+" mA tipo "+(g.d.p.clase||"A"));
+    W("B1",id+".t1");const b="B"+(i+2);B(b,xm,yB,Math.max(n*PASO-20,100),"Diferencial "+(i+1));W(id+".t2",b);
+    g.h.forEach((h,j)=>hoja(g,h,x0+(j+.5)*PASO,b));cx+=n});
+  sue.forEach(h=>{hoja(null,h,(cx+.5)*PASO,"B1");cx++});
+  return{elements:elementos,layout,buses,wires,junctions:[]};
+}
 /* PDF del unifilar con rótulo arriba (obra, cliente, contacto, teléfono, dirección y fecha). Se imprime con "Guardar como PDF". */
 function tbPdf(t){
   const fr=V.querySelector(".tab-frame"),doc=fr&&fr.contentDocument;
@@ -2201,11 +2242,11 @@ function tbPdf(t){
   <script>window.onload=()=>setTimeout(()=>print(),250)<\/script></body></html>`);w.document.close()}
 function vTablero(id){
   const t=D.tableros.find(x=>x.id===id);if(!t){location.hash="#tableros";return}
-  const IB = {exp: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/>', imp: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>', del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>'};
+  const IB = {exp: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/>', imp: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>', del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>', gen: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
   const ib = (id, ic, tip, cls, extra) => `<button type="button" class="ibtn${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""} data-tip="${tip}" aria-label="${tip}"${extra || ""}><svg viewBox="0 0 24 24" aria-hidden="true">${IB[ic]}</svg></button>`;
   const cab=`<div class="tb-top no-print"><a class="btn chico claro" href="#tableros" data-tip="Volver a la lista de tableros"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tableros</a><label class="sr" for="tb-n">Nombre</label><input id="tb-n" class="tb-nom" value="${esc(t.nombre)}"><label class="sr" for="tb-c">Cliente</label><select id="tb-c" data-cli><option value="">— Sin cliente —</option>${cliOpts(t.cid)}</select>
   <div class="seg seg-chico" role="tablist"><button role="tab" class="${tabModo==="frente"?"on":""}" data-tabmodo="frente" data-tip="Dibujo del frente con rieles y dispositivos">Frente</button><button role="tab" class="${tabModo==="unifilar"?"on":""}" data-tabmodo="unifilar" data-tip="Esquema unifilar">Unifilar</button></div><span class="grow"></span>
-  ${tabModo==="frente"?ib("tb-exp","exp","Exportar imagen (SVG)")+ib("","imp","Imprimir",""," onclick=\"window.print()\""):""}${tabModo==="unifilar"?ib("tb-pdf","pdf","Exportar a PDF con rótulo"):""}${ib("","del","Borrar el tablero","rojo",` data-a="borrartab" data-id="${t.id}"`)}</div>`;
+  ${tabModo==="frente"?ib("tb-exp","exp","Exportar imagen (SVG)")+ib("","imp","Imprimir",""," onclick=\"window.print()\""):""}${tabModo==="unifilar"?ib("tb-gen","gen","Rehacer el unifilar desde el frente (reemplaza el dibujo actual)")+ib("tb-pdf","pdf","Exportar a PDF con rótulo"):""}${ib("","del","Borrar el tablero","rojo",` data-a="borrartab" data-id="${t.id}"`)}</div>`;
   frenteApi=null;
   if(tabModo==="frente"){
     V.innerHTML=cab+'<div id="frente-box"></div>';
@@ -2215,6 +2256,9 @@ function vTablero(id){
     if(!/^https?:$/.test(location.protocol)){V.innerHTML=cab+'<div class="vacio">El esquema unifilar necesita abrir el sistema desde la web o desde iniciar.bat, no desde un archivo suelto.</div>'}
     else{
       try{
+        /* el unifilar sale solo del frente: si está vacío, o si fue generado así y el frente cambió desde entonces */
+        const vacio=!t.diagrama||!((t.diagrama.elements||[]).length||(t.diagrama.buses||[]).length),sig=frenteSig(t);
+        if(vacio||(t.uniAuto&&t.uniSig!==sig)){const dg=unifilarDesdeFrente(t);if(dg){t.diagrama=dg;t.uniAuto=true;t.uniSig=sig;guardar()}}
         if(t.diagrama)localStorage.setItem(TAB_KEY,JSON.stringify({state:{diagram:t.diagrama,activeTool:"select",placeKind:null,lastPlaceKind:null},version:2}));else localStorage.removeItem(TAB_KEY);
         localStorage.setItem("ole-onboarding-dismissed","1");
       }catch(e){}
@@ -2222,9 +2266,10 @@ function vTablero(id){
       V.innerHTML=cab+`<iframe class="tab-frame" src="tableros/index.html" title="Esquema unifilar"></iframe>
       <p class="calc" style="margin-top:8px">Editor sldeditor (licencia MIT). Símbolos de QElectroTech (licencia CC BY 3.0).</p>`;
       const pd=V.querySelector("#tb-pdf");if(pd)pd.onclick=()=>tbPdf(t);
+      const gb=V.querySelector("#tb-gen");if(gb)gb.onclick=()=>{const dg=unifilarDesdeFrente(t);if(!dg){aviso("Primero armá el frente del tablero");return}if(t.diagrama&&!confirm("Esto reemplaza el unifilar actual por uno nuevo hecho desde el frente. ¿Seguir?"))return;t.diagrama=dg;t.uniAuto=true;t.uniSig=frenteSig(t);t.fecha=hoy();guardar();vTablero(t.id)};
       tabTimer=setInterval(()=>{
         if(ruta().r!=="tablero"||tabModo!=="unifilar"){clearInterval(tabTimer);return}
-        try{const raw=localStorage.getItem(TAB_KEY);if(!raw)return;const d=JSON.parse(raw).state.diagram;if(!d)return;const j=JSON.stringify(d);if(j!==tabUlt){tabUlt=j;t.diagrama=d;t.fecha=hoy();guardar()}}catch(e){}
+        try{const raw=localStorage.getItem(TAB_KEY);if(!raw)return;const d=JSON.parse(raw).state.diagram;if(!d)return;const j=JSON.stringify(d);if(j!==tabUlt){tabUlt=j;t.diagrama=d;t.uniAuto=false;t.fecha=hoy();guardar()}}catch(e){}
       },1500);
     }
   }

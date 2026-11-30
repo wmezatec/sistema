@@ -2,7 +2,7 @@
    Un módulo DIN = 18 mm. Uso: Frente.montar(elemento, tablero, alCambiar). */
 (function () {
   "use strict";
-  const M = 18, H = 88, PASO = 156, MX = 26, MY = 30, TOP0 = 74, LW = 48, LH = 56, GAP = 34, ISC = 3000;
+  const M = 18, H = 116, PASO = 180, MX = 26, MY = 30, TOP0 = 74, LW = 48, LH = 56, GAP = 34, ISC = 3000;
   /* GAPX: espacio extra debajo de la caja cuando hay muchos circuitos que bajan a las cargas */
   let TOP = TOP0, GAPX = 0;
   const CLS = { termo: "prot", difer: "prot", general: "prot", fusible: "prot", guardamotor: "prot", contactor: "sw", rele: "sw", temporizador: "sw", horario: "sw", relewifi: "sw", voltimetro: "tap", amperimetro: "med", medidor1: "med", medidor3: "med", bornera: "junc", barraN: "junc", barraT: "junc", distrib: "junc", bornT: "junc", dps: "tap", monitor: "tap", detfase: "tap", piloto: "tap", fuente: "carga", reserva: "none", acometida: "src" };
@@ -32,7 +32,7 @@
   const tornilloInf = (x, y) => `<circle cx="${x}" cy="${y}" r="5.8" fill="#161616" stroke="#000" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="4" fill="#2b2b2b"/><line x1="${x - 2.8}" y1="${y}" x2="${x + 2.8}" y2="${y}" stroke="#bdbdbd" stroke-width=".9"/>`;
   /* bornes del distribuidor bipolar (por polo) y de la bornera de tierra de 15 bornes */
   const DIST_N = 7;
-  const BORNT_POS = Array.from({ length: 15 }, (_, i) => [M / 2 + (i % 2 ? 2.6 : -2.6), i < 7 ? 8 + i * 5 : 50 + (i - 7) * 4.5]);
+  const BORNT_POS = Array.from({ length: 15 }, (_, i) => [M / 2 + (i % 2 ? 2.6 : -2.6), i < 7 ? 10 + i * 7 : 66 + (i - 7) * 5.6]);
   const D = {
     termo: (w, p, v) => { const n = w / M; let s2 = cuerpo(w) + t(M / 2, 35, 7, `${p.curva}${p.amp}`, negro) + t(M / 2, 41, 2.7, "230/400 V~", gris) + t(M / 2, 45, 2.7, "IEC 60898", gris);
       /* en la 1P+N el segundo módulo es el neutro; en la tetrapolar el último polo también */
@@ -160,6 +160,13 @@
   };
   Object.keys(LOAD).forEach(k => { K[k] = { n: LOAD[k].n, cat: "acom", z: "c", def: { w: LOAD[k].w }, campos: ["w"], d: () => "" }; CLS[k] = "load"; });
   const CAT = [["prot", "Protecciones"], ["med", "Medición"], ["ctl", "Control"], ["con", "Conexión"], ["acom", "Acometida y cargas"], ["otro", "Otros"]];
+  /* Subcategorías dentro de cada categoría del catálogo */
+  const SUB = { termo: "Térmicas (disyuntores)", difer: "Diferenciales", general: "Interruptores generales", fusible: "Fusibles", dps: "Protecciones especiales", guardamotor: "Protecciones especiales", detfase: "Protecciones especiales",
+    voltimetro: "Instrumentos", amperimetro: "Instrumentos", medidor1: "Medidores de energía", medidor3: "Medidores de energía",
+    rele: "Maniobra", contactor: "Maniobra", monitor: "Maniobra", temporizador: "Temporización", horario: "Temporización", relewifi: "Temporización", fuente: "Alimentación", piloto: "Señalización",
+    distrib: "Distribución", bornera: "Distribución", bornT: "Tierra y neutro", barraN: "Tierra y neutro", barraT: "Tierra y neutro",
+    acometida: "Acometida", lampara: "Iluminación y tomas", toma: "Iluminación y tomas" };
+  const subDe = k => SUB[k] || (K[k] && K[k].cat === "acom" ? "Equipos" : "");
   /* Catálogo que se muestra: cada variante es un elemento con sus valores de arranque (por ejemplo, térmica tripolar) */
   const VARS = [];
   const VAR_EXTRA = {
@@ -482,7 +489,7 @@
     /* ---------- Interfaz ---------- */
   const CSS = `.fr{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;align-items:start}
   .fr-pal{background:#f7f7f3;border:1px solid #c9cbc4;border-radius:20px;padding:12px;max-height:calc(100vh - 220px);overflow:auto;position:sticky;top:12px}
-  .fr-pal h4{margin:10px 4px 6px;font-size:.74rem;color:#55574f;font-weight:800}.fr-pal h4:first-child{margin-top:2px}
+  .fr-sub{margin:8px 4px 4px;font-size:.66rem;color:#8a8c84;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.fr-pal h4{margin:10px 4px 6px;font-size:.74rem;color:#55574f;font-weight:800}.fr-pal h4:first-child{margin-top:2px}
   .fr-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .fr-tile{background:#fff;border:1px solid #dcded6;border-radius:12px;padding:5px 3px 4px;text-align:center;cursor:grab;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:#1f201d}
   .fr-tile:hover{border-color:#f9a01b;box-shadow:0 0 0 2px rgba(249,160,27,.35)}
@@ -562,7 +569,7 @@
 
   function montar(el, tb, alCambiar) {
     if (!document.getElementById("fr-css")) { const s = document.createElement("style"); s.id = "fr-css"; s.textContent = CSS; document.head.appendChild(s); }
-    const f = iniciar(tb); let sel = null, selC = null, arrastre = null, sim = mk(), modo = "armar", R = null, ultimaSig = "", timer = null, previa = null;
+    const f = iniciar(tb); let sel = null, selC = null, arrastre = null, sim = mk(), modo = "armar", mano = false, R = null, ultimaSig = "", timer = null, previa = null;
     let zoom = innerWidth < 900 ? 100 : 62; try { zoom = +localStorage.getItem("fr-zoom") || zoom; } catch (e) { }
     let multi = new Set(), marco = null, clip = null, hist = [], hpos = -1, hsig = "", ht = null, restaurando = false;
     const guardar = () => { alCambiar && alCambiar(); if (!restaurando) { clearTimeout(ht); ht = setTimeout(pushHist, 350); } };
@@ -595,7 +602,9 @@
       const mods = K[k].z ? "" : `<small>${modOf({ k, p: pDe(v) })} mód.</small>`;
       return `<button type="button" class="fr-tile" draggable="${K[k].z ? "false" : "true"}" data-v="${i}" title="Agregar ${esc(v.n)}"><svg viewBox="-2 -2 ${w + 4} ${h + 4}" preserveAspectRatio="xMidYMid meet">${inner}</svg><span>${esc(v.n)}</span>${mods}</button>`;
     };
-    const fichas = soloRiel => CAT.map(([id, nombre]) => { const l = VARS.map((v, i) => [v, i]).filter(([v]) => v.cat === id && (!soloRiel || !K[v.k].z)); return l.length ? `<h4>${nombre}</h4><div class="fr-tiles">${l.map(([v, i]) => ficha(v, i)).join("")}</div>` : ""; }).join("");
+    const fichas = soloRiel => CAT.map(([id, nombre]) => { const l = VARS.map((v, i) => [v, i]).filter(([v]) => v.cat === id && (!soloRiel || !K[v.k].z)); if (!l.length) return "";
+      const subs = []; l.forEach(([v, i]) => { const n = subDe(v.k); let g = subs.find(q => q.n === n); if (!g) subs.push(g = { n, l: [] }); g.l.push([v, i]); });
+      return `<h4>${nombre}</h4>` + subs.map(g => (g.n && subs.length > 1 ? `<h5 class="fr-sub">${g.n}</h5>` : "") + `<div class="fr-tiles">${g.l.map(([v, i]) => ficha(v, i)).join("")}</div>`).join(""); }).join("");
     $("fr-pal").innerHTML = fichas(false);
 
     function pintarCab() {
@@ -615,7 +624,7 @@
       pegar: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>', duplicar: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11M14.5 12.5v6M11.5 15.5h6"/>',
       todo: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/>', basura: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>',
       rayo: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', cortacable: '<path d="M18.8 13.2l1.4-1.4a4 4 0 0 0-5.7-5.7l-1.4 1.4M5.2 10.8l-1.4 1.4a4 4 0 0 0 5.7 5.7l1.4-1.4M8 8 4 4M16 16l4 4"/>',
-      masz: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/>', menosz: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>', ajustar: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
+      masz: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6M11 8v6"/>', menosz: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>', ajustar: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', mano: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V13m0-3.5a1.5 1.5 0 0 1 3 0V15c0 4-2.5 6-6 6h-1.5c-2 0-3.2-.8-4.3-2.3L4 14.5a1.6 1.6 0 0 1 2.6-1.8L8 14"/>'
     };
     const ico = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
     function pintarRail() {
@@ -625,7 +634,7 @@
           "<hr>" + b("copy", "copiar", "Copiar lo seleccionado (Ctrl+C)") + b("cut", "cortar", "Cortar (Ctrl+X)") + b("paste", "pegar", "Pegar (Ctrl+V)") + b("dup", "duplicar", "Duplicar (Ctrl+D)") +
           "<hr>" + b("selall", "todo", "Seleccionar todo (Ctrl+A)") + b("del", "basura", "Quitar lo seleccionado (Suprimir)") +
           "<hr>" + b("auto", "rayo", "Cablear solo: acometida, protecciones y cargas") + b("quitarc", "cortacable", "Quitar todos los cables") : "") +
-        "<hr>" + b("zin", "masz", "Acercar") + b("zout", "menosz", "Alejar") + b("fit", "ajustar", "Ajustar a la pantalla");
+        "<hr>" + b("zin", "masz", "Acercar") + b("zout", "menosz", "Alejar") + b("fit", "ajustar", "Ajustar a la pantalla") + b("mano", "mano", "Mano: arrastrá para desplazarte por el tablero (H). También: rueda apretada", mano ? "on" : "");
       syncHist();
     }
     let ptab = "comp", ultSel = "", noAuto = false;
@@ -637,12 +646,31 @@
       $("fr-tabs").innerHTML = t.map(x => `<button type="button" data-ptab="${x[0]}" class="${x[0] === ptab ? "on" : ""}">${x[1]}</button>`).join(""); $("fr-lado").dataset.t = ptab;
     }
     const verTab = n => { ptab = n; pintarTabs(); };
-    function zoomPor(d) { zoom = Math.max(20, Math.min(220, zoom + d)); svg.style.width = zoom + "%"; try { localStorage.setItem("fr-zoom", zoom); } catch (e) { } }
+    function zoomPor(d) { zoom = Math.max(20, Math.min(400, zoom + d)); svg.style.width = zoom + "%"; try { localStorage.setItem("fr-zoom", zoom); } catch (e) { } }
     function ajustar() {
       const lz = $("fr-lz"), vb = svg.viewBox.baseVal; if (!vb || !vb.height) return;
       const cw = lz.clientWidth - 16, ch = lz.clientHeight - 16; zoom = Math.max(20, Math.min(100, Math.floor(ch * (vb.width / vb.height) / cw * 100))); svg.style.width = zoom + "%";
       try { localStorage.setItem("fr-zoom", zoom); } catch (e) { }
     }
+    /* Zoom con Ctrl + rueda (centrado en el puntero) y desplazamiento con la rueda apretada o la herramienta mano */
+    function zoomEn(nz, cx, cy) {
+      const lz = $("fr-lz"), r = lz.getBoundingClientRect(), px = cx - r.left, py = cy - r.top, k = Math.max(20, Math.min(400, nz)) / zoom;
+      const fx = lz.scrollLeft + px, fy = lz.scrollTop + py; zoom = Math.max(20, Math.min(400, nz)); svg.style.width = zoom + "%";
+      lz.scrollLeft = fx * k - px; lz.scrollTop = fy * k - py;
+      try { localStorage.setItem("fr-zoom", zoom); } catch (e) { }
+    }
+    const lzEl = $("fr-lz");
+    lzEl.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); zoomEn(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY); }, { passive: false });
+    lzEl.addEventListener("mousedown", e => { if (e.button === 1) e.preventDefault(); });
+    lzEl.addEventListener("pointerdown", e => {
+      if (!(e.button === 1 || (mano && (e.button === 0 || e.pointerType === "touch")))) return;
+      e.preventDefault(); e.stopPropagation();
+      const x0 = e.clientX, y0 = e.clientY, sx = lzEl.scrollLeft, sy = lzEl.scrollTop; lzEl.style.cursor = "grabbing";
+      const mv = q => { lzEl.scrollLeft = sx - (q.clientX - x0); lzEl.scrollTop = sy - (q.clientY - y0); };
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); lzEl.style.cursor = mano ? "grab" : ""; };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    }, true);
+    function alternarMano() { mano = !mano; lzEl.style.cursor = mano ? "grab" : ""; pintarRail(); }
     function info() {
       const m = medidas(f), u = usados(f), tot = f.filas * f.mpf;
       $("fr-info").textContent = `Caja de ${tot} módulos (${f.filas} ${f.filas === 1 ? "fila" : "filas"} de ${f.mpf}) · ${m.ancho} x ${m.alto} x ${m.prof} mm · ocupados ${u} de ${tot} módulos (${tot ? Math.round(u / tot * 100) : 0} %)`;
@@ -679,27 +707,30 @@
     /* cable: por fuera el color del circuito (o carbón si es la alimentación general), por dentro el color del conductor */
     const cableSvg = (d, col, sel, borde) => {
       const c = COLORES[col] || COLORES.gris;
-      return (sel ? `<path d="${d}" fill="none" stroke="#f9a01b" stroke-width="6.4" stroke-linejoin="round" opacity=".55"/>` : "") + `<path d="${d}" fill="none" stroke="${borde || "#1d1d1d"}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>` +
-        (c[1] === "bi" ? `<path d="${d}" fill="none" stroke="#2f8a4c" stroke-width="1.7" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f0c419" stroke-width="1.7" stroke-dasharray="4 4" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="${c[1]}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="butt"/>`);
+      return (sel ? `<path d="${d}" fill="none" stroke="#f9a01b" stroke-width="6.4" stroke-linejoin="round" opacity=".55"/>` : "") + `<path d="${d}" fill="none" stroke="${borde || "#1d1d1d"}" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>` +
+        (c[1] === "bi" ? `<path d="${d}" fill="none" stroke="#2f8a4c" stroke-width="2.1" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#f0c419" stroke-width="2.1" stroke-dasharray="4 4" stroke-linejoin="round"/>` : `<path d="${d}" fill="none" stroke="${c[1]}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="butt"/>`);
     };
     /* etiqueta "C1" sobre el tramo horizontal más largo: se lee también impreso en blanco y negro */
-    const etiquetaC = (pts, cn, ys) => {
+    const etiquetaC = (pts, cn, ys, col) => {
       let mejor = null; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; if (Math.abs(y0 - y1) < .01 && (!ys || ys.some(y => Math.abs(y - y0) < .01)) && (!mejor || Math.abs(x1 - x0) > mejor.l)) mejor = { l: Math.abs(x1 - x0), x: (x0 + x1) / 2, y: y0 }; }
       if (!mejor || mejor.l < 14) return "";
       const tx = `C${cn.n}`, w = 3 + tx.length * 2.1;
-      return `<g class="fr-tag"><rect x="${mejor.x - w / 2}" y="${mejor.y - 2.2}" width="${w}" height="4.4" rx="1.2" fill="#fff" stroke="${cn.col}" stroke-width=".7"/><text x="${mejor.x}" y="${mejor.y + 1.15}" font-size="3.1" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#1f201d">${tx}</text></g>`;
+      const cc = (COLORES[col] || COLORES.gris)[1], bi = cc === "bi", x0 = mejor.x - w / 2, y0 = mejor.y - 2.2, claro = bi || cc === "#5bb8e8" || cc === "#f2f2f2" || cc === "#8d8f88";
+      const fondo = bi ? `<rect x="${x0}" y="${y0}" width="${w}" height="4.4" rx="1.2" fill="#2f8a4c"/><rect x="${x0 + w * .38}" y="${y0}" width="${w * .24}" height="4.4" fill="#f0c419"/>` : `<rect x="${x0}" y="${y0}" width="${w}" height="4.4" rx="1.2" fill="${cc}"/>`;
+      return `<g class="fr-tag">${fondo}<rect x="${x0}" y="${y0}" width="${w}" height="4.4" rx="1.2" fill="none" stroke="${cn.col}" stroke-width=".9"/><text x="${mejor.x}" y="${mejor.y + 1.15}" font-size="3.1" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="${claro ? "#1f201d" : "#fff"}"${bi ? ' stroke="#fff" stroke-width=".5" paint-order="stroke"' : ""}>${tx}</text></g>`;
     };
     /* rótulo del circuito debajo del dispositivo: número del circuito y el nombre en renglones dentro de su ancho */
+    /* rótulo del circuito DENTRO del dispositivo, en la zona libre entre la palanca y los bornes de abajo */
     const rotuloSvg = (o, w, cn) => {
-      let y = H + 2, s2 = "";
-      if (cn) { s2 += `<rect x="${w / 2 - 5.4}" y="${y}" width="10.8" height="5.4" rx="1.4" fill="${cn.col}" stroke="#232323" stroke-width=".4"/><text x="${w / 2}" y="${y + 4}" font-size="3.6" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#fff">C${cn.n}</text>`; y += 6.4; }
+      const ZT = 74, ZB = H - 18; let y = ZT, s2 = "";
+      if (cn) { s2 += `<rect x="${w / 2 - 5.4}" y="${y}" width="10.8" height="5.4" rx="1.4" fill="${cn.col}" stroke="#232323" stroke-width=".4"/><text x="${w / 2}" y="${y + 4}" font-size="3.6" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="800" fill="#fff">C${cn.n}</text>`; y += 6.6; }
       if (o.rot) {
-        const fs = w <= M ? 3.6 : 4.4, maxC = Math.max(3, Math.floor((w - 2.4) / (fs * .6))), ls = envolver(o.rot, maxC, 5), lh = fs * 1.2;
-        s2 += `<rect x=".6" y="${y}" width="${w - 1.2}" height="${ls.length * lh + 1.8}" rx="1.6" fill="#fff" stroke="#9a9b95" stroke-width=".5"/>` +
+        const fs = w <= M ? 3.6 : 4.4, maxC = Math.max(3, Math.floor((w - 2.4) / (fs * .6))), lh = fs * 1.2, maxL = Math.max(1, Math.floor((ZB - y - 1.8) / lh)), ls = envolver(o.rot, maxC, maxL);
+        s2 += `<rect x="1.6" y="${y}" width="${w - 3.2}" height="${ls.length * lh + 1.8}" rx="1.6" fill="#fff" stroke="#9a9b95" stroke-width=".5"/>` +
           ls.map((l, i) => `<text x="${w / 2}" y="${y + .9 + lh * (i + 1) - lh * .24}" font-size="${fs}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" fill="#1f201d">${esc(l)}</text>`).join("");
         y += ls.length * lh + 2.6;
       }
-      return { s: s2, y };
+      return { s: s2, y: ZB - 3 };
     };
     function pintar() {
       R = modo === "sim" ? evaluar(f, sim) : null;
@@ -729,7 +760,7 @@
         s += cableSvg(d, c.color || COLOR_AUTO[T] || "gris", c.id === selC, pl.cn ? pl.cn.col : null) + `<path d="${d}" fill="none" stroke="transparent" stroke-width="7" data-cable="${c.id}" style="cursor:pointer"/>`;
         if (sim.flash && sim.t < sim.flash.hasta && sim.flash.ids.includes(c.id)) s += `<path class="fr-flujo cc" d="${d}"/>`;
         else if (cs && cs.vivo && (cs.I > 0 || T === "N" || T === "PE" ? cs.I > 0 : true)) s += `<path class="fr-flujo${hayCC && cs.I >= ISC * .5 ? " cc" : cs.I > 16 ? " alto" : ""}" d="${d}"/>`;
-        if (pl.cn && pl.tagY) tags += etiquetaC(pl.pts, pl.cn, pl.tagY);
+        if (pl.cn && pl.tagY) tags += etiquetaC(pl.pts, pl.cn, pl.tagY, c.color || COLOR_AUTO[T] || "gris");
       });
       s += tags + filasTxt + mas.join("");
       f.items.forEach(o => {
@@ -786,7 +817,7 @@
         box.querySelector("#fm-dup").onclick = () => { copiar(); pegar(); }; box.querySelector("#fm-cp").onclick = copiar; box.querySelector("#fm-del").onclick = () => quitarVarios([...multi]); return;
       }
       if (selC) { const cb = f.cables.find(c => c.id === selC); if (!cb) { selC = null; return; } const T = tipoDe(cb.a) === "X" ? tipoDe(cb.b) : tipoDe(cb.a); box.innerHTML = `<h3 style="margin:0 0 10px">Cable</h3><div class="g"><div><label for="fp-col">Color</label><select id="fp-col">${Object.keys(COLORES).map(k => `<option value="${k}"${k === (cb.color || COLOR_AUTO[T]) ? " selected" : ""}>${COLORES[k][0]}</option>`).join("")}</select></div></div><div style="margin-top:12px"><button type="button" class="btn chico peligro" id="fp-qc">Quitar cable</button></div>`; box.querySelector("#fp-col").onchange = e => { cb.color = e.target.value; guardar(); pintar(); }; box.querySelector("#fp-qc").onclick = () => { f.cables = f.cables.filter(c => c.id !== selC); selC = null; todo(); }; return; }
-      if (!o) { box.innerHTML = `<p style="margin:0;color:#55574f">Tocá el + de un lugar libre para agregar un elemento ahí. Tocá un dispositivo para editarlo o arrastralo (con el mouse o con el dedo) para moverlo. Unir dos puntos arma un cable; cada circuito lleva su color y su número (C1, C2…). Colores habituales: fases marrón, negro y rojo; neutro celeste; tierra verde-amarillo.</p>`; return; }
+      if (!o) { box.innerHTML = ""; return; }
       const k = K[o.k];
       box.innerHTML = `<h3 style="margin:0 0 10px">${esc(k.n)}</h3><div class="g">${enRiel(o) ? `<div class="fr-rot-c"><label for="fp-rot">Rótulo (circuito)</label><input id="fp-rot" value="${esc(o.rot || "")}" placeholder="Escribí o elegí: Tomas, Iluminación…" autocomplete="off"></div>` : ""}` +
         k.campos.map(c => {
@@ -916,7 +947,7 @@
       marcarCaben();
       if (innerWidth > 600) { const r = menu.getBoundingClientRect(); menu.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2)) + "px"; menu.style.top = Math.max(8, Math.min(innerHeight - r.height - 8, cy + 14)) + "px"; }
       const bus = menu.querySelector(".fr-mbus");
-      bus.oninput = () => { const q = bus.value; menu.querySelectorAll(".fr-tile").forEach(b => { b.hidden = !!q && !filtrarRotulos(q, [VARS[+b.dataset.v].n + " " + K[VARS[+b.dataset.v].k].n]).length; }); menu.querySelectorAll(".fr-menu h4").forEach(h => { const t = h.nextElementSibling; h.hidden = t && ![...t.children].some(b => !b.hidden); }); };
+      bus.oninput = () => { const q = bus.value; menu.querySelectorAll(".fr-tile").forEach(b => { b.hidden = !!q && !filtrarRotulos(q, [VARS[+b.dataset.v].n + " " + K[VARS[+b.dataset.v].k].n]).length; }); let h4 = null, alguno = false; const cierra = () => { if (h4) h4.hidden = !alguno; }; [...menu.querySelectorAll(".fr-mbody > *")].forEach(n => { if (n.tagName === "H4") { cierra(); h4 = n; alguno = false; } else if (n.tagName === "H5") { const t = n.nextElementSibling; n.hidden = !!t && ![...t.children].some(b => !b.hidden); } else if (n.classList.contains("fr-tiles") && [...n.children].some(b => !b.hidden)) alguno = true; }); cierra(); };
       bus.onkeydown = e => { if (e.key === "Escape") cerrarMenu(); if (e.key === "Enter") { const b = [...menu.querySelectorAll(".fr-tile")].find(b2 => !b2.hidden && !b2.classList.contains("no")); if (b) { e.preventDefault(); cerrarMenu(); agregar(+b.dataset.v, fila, x); } } };
       menu.addEventListener("click", e => {
         if (e.target.closest("[data-cerrar]")) return cerrarMenu();
@@ -970,7 +1001,7 @@
     el.addEventListener("input", e => { if (e.target.id === "fr-z") { zoom = +e.target.value; svg.style.width = zoom + "%"; try { localStorage.setItem("fr-zoom", zoom); } catch (x) { } } });
     el.addEventListener("click", e => {
       const ac = e.target.closest("[data-ac]");
-      if (ac) { const fn = { armar: () => cambiarModo("armar"), sim: () => cambiarModo("sim"), undo: deshacer, redo: rehacer, copy: copiar, cut: cortar, paste: pegar, dup: () => { copiar(); pegar(); }, selall: selTodo, del: borrarSel, auto: cablear, quitarc: () => { f.cables = []; todo(); }, zin: () => zoomPor(12), zout: () => zoomPor(-12), fit: ajustar }[ac.dataset.ac]; if (fn) fn(); return; }
+      if (ac) { const fn = { armar: () => cambiarModo("armar"), sim: () => cambiarModo("sim"), undo: deshacer, redo: rehacer, copy: copiar, cut: cortar, paste: pegar, dup: () => { copiar(); pegar(); }, selall: selTodo, del: borrarSel, auto: cablear, quitarc: () => { f.cables = []; todo(); }, zin: () => zoomPor(12), zout: () => zoomPor(-12), fit: ajustar, mano: alternarMano }[ac.dataset.ac]; if (fn) fn(); return; }
       const pt = e.target.closest("[data-ptab]"); if (pt) return verTab(pt.dataset.ptab);
       const fila = e.target.closest(".fr-lista tbody tr[data-id]"); if (fila && modo === "armar") { sel = fila.dataset.id; multi = new Set([sel]); selC = null; pintar(); prop(); return; }
       const m = e.target.closest("[data-modo]"); if (m) return cambiarModo(m.dataset.modo);
@@ -1065,6 +1096,7 @@
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (e.key === "Escape" && menu) { cerrarMenu(); return; }
       if (e.key === "Escape") { if (previa) { previa = null; pintar(); } else if (multi.size || selC) { multi = new Set(); sel = null; selC = null; pintar(); prop(); panelSim(); } return; }
+      if (!ctrl && !e.altKey && k === "h") { alternarMano(); return; }
       if (!ctrl && !e.altKey && k === "s") { cambiarModo("sim"); return; }
       if (!ctrl && !e.altKey && k === "a") { cambiarModo("armar"); return; }
       if (modo !== "armar") return;
@@ -1092,7 +1124,7 @@
     if (angosto.addEventListener) angosto.addEventListener("change", () => { if (document.body.contains(el)) pintarTabs(); });
     todo();
     let guardado = null; try { guardado = localStorage.getItem("fr-zoom"); } catch (e) { }
-    requestAnimationFrame(() => { if (!guardado) ajustar(); });
+    requestAnimationFrame(() => { ajustar(); setTimeout(ajustar, 250); });
     return { exportar: el._exportar, _tick: tick, _modo: cambiarModo, _st: () => ({ f, sim, R }) };
   }
   window.Frente = { montar, contar: tb => (tb && tb.frente ? tb.frente.items.length : 0), buscarRotulo, ROTULOS,

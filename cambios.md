@@ -108,5 +108,14 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Ancho dinámico por polos (las piezas de la derecha se corren) y pestaña Lista con circuito, polos y módulos.
 - Cableado por circuito: color, número (C1, C2…) y altura propia, con cuadro de Circuitos que sale al imprimir.
 
+### Ajustes del 29/11/2026
+- Tableros: se quitó el texto de ayuda del panel Propiedades cuando no hay nada elegido, y el frente se ajusta solo a la pantalla cada vez que se abre (antes recordaba el zoom anterior y en el celular salía chico).
+- Tableros: la etiqueta C1, C2… sobre cada cable lleva el color del conductor (fase marrón/negro/rojo, neutro celeste, tierra verde-amarillo) y su borde el color del circuito, igual que el borde del cable y el número bajo el aparato.
+- Tableros: zoom con Ctrl + rueda (centrado en el puntero, hasta 400 %), desplazamiento arrastrando con la rueda apretada (cursor de mano) y herramienta Mano en la barra (tecla H) para moverse por el tablero con zoom, también con el dedo.
+- Tableros: el número de circuito (C1, C2…) y el nombre del rótulo ahora van DENTRO del aparato, entre la palanca y los bornes de abajo, en lugar de colgar debajo. Para que entren, los aparatos son más altos (116 en vez de 88) y las filas están más separadas.
+- Tableros: el catálogo de componentes (panel y ventana del +) se divide en categorías y subcategorías: Protecciones (Térmicas/disyuntores, Diferenciales, Interruptores generales, Fusibles, Protecciones especiales), Medición (Instrumentos, Medidores de energía), Control (Maniobra, Temporización, Alimentación, Señalización), Conexión (Distribución, Tierra y neutro) y Acometida y cargas. La búsqueda oculta los títulos vacíos.
+- Unifilar automático: al abrir la pestaña Unifilar se genera solo desde el frente (red, interruptor general, diferenciales con su barra, térmicas con su circuito y carga con el rótulo). Se genera si está vacío (aunque ya se haya abierto antes) y se rehace solo cuando cambia el frente, mientras nadie lo haya editado a mano. Si lo editás en el editor, deja de reescribirse; el botón del rayo lo rehace desde el frente (pide confirmación). Cada térmica cuelga del diferencial que tiene a su izquierda.
+- Impresión y PDF: salen solo el documento. Se ocultan todas las barras, menús (incluido el de tres puntos del celular), botones flotantes (voz, +, crear), listas de sugerencias, avisos y diálogos, para que no vuelva a colarse ningún elemento de la pantalla.
+
 ## Pendientes
 Ver `pendientes.md`.
