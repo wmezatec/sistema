@@ -122,6 +122,7 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Ficha del cliente → Anotar algo: ahora es el mismo cuadro de texto que las notas (negrita, cursiva, listas, tareas) y tiene el botón Adjuntar para sumar fotos, videos o archivos a la nota. Los adjuntos se ven en la historia del cliente y también aparecen en la pestaña Multimedia como "Nota".
 - Ficha del cliente → Anotar: el cuadro de texto es un tercio más alto, Adjuntar y Anotar quedan alineados con el mismo alto y Anotar es amarillo (color de marca).
 - Multimedia: los archivos que no son fotos ni videos (PDF, Word, Excel y otros) se ven como una hoja con su etiqueta de tipo (PDF rojo, DOCX azul, XLSX verde) y el nombre debajo, en vez del nombre subrayado suelto.
+- Multimedia: para borrar un archivo subido ahora hay un tacho de basura (botón redondo blanco con ícono rojo) en lugar de la ×.
 
 ## Pendientes
 Ver `pendientes.md`.
