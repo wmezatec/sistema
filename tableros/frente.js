@@ -718,7 +718,7 @@
       if (c === "src") v.on = sim.red;
       return v;
     }
-    const tornillos = (o, g2, f2, p) => { const c = CLS[o.k]; if (!(c === "prot" || c === "sw" || c === "med" || c === "tap" || c === "carga")) return ""; return terminales(o, g2, f2).map(tt => (tt.lado === "t" ? tornilloSup : tornilloInf)(tt.x - p.x, tt.y - p.y)).join(""); };
+    const tornillos = (o, g2, f2, p) => { const c = CLS[o.k]; if (!(c === "prot" || c === "sw" || c === "med" || c === "tap" || c === "carga")) return ""; const ts = terminales(o, g2, f2); if (agrupado(o) && !ABIERTOS.has(o.id) && ts.length) return tornilloSup(ts.reduce((a2, q) => a2 + q.x, 0) / ts.length - p.x, ts[0].y - p.y); return ts.map(tt => (tt.lado === "t" ? tornilloSup : tornilloInf)(tt.x - p.x, tt.y - p.y)).join(""); };
     const redondo = (pts, r) => {
       pts = pts.filter((q, k) => k === 0 || Math.hypot(q[0] - pts[k - 1][0], q[1] - pts[k - 1][1]) > .01);
       let d = `M${pts[0][0]} ${pts[0][1]}`;
@@ -761,6 +761,15 @@
       }
       return { s: s2, y: ZB - 3 };
     };
+    /* aparato angosto con varios bornes (testigos de fase): se ve UNA bornera partida en sectores de colores y al tocarla se despliega */
+    const agrupado = o => CLS[o.k] === "tap" && polosDe(o).length >= 2 && modOf(o) * M / polosDe(o).length < 12;
+    /* una sola bornera como las demás (tornillo plateado) con el aro dividido en arcos de los colores de cada fase */
+    const marcaGrupo = ts => {
+      const n = ts.length, cx = ts.reduce((a2, q) => a2 + q.x, 0) / n, cy = ts[0].y, r = 7.2, usado = ts.some(q => f.cables.some(c => c.a === q.id || c.b === q.id)), en = R && ts.some(q => R.vis.has(q.id)), gap = .09;
+      const pt = k => [cx + r * Math.cos(k), cy + r * Math.sin(k)];
+      const arcos = ts.map((q, i) => { const a0 = -Math.PI / 2 + i * 2 * Math.PI / n + gap, a1 = -Math.PI / 2 + (i + 1) * 2 * Math.PI / n - gap, [x1, y1] = pt(a0), [x2, y2] = pt(a1); return `<path d="M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${en ? "#ffb300" : PUNTO[q.tipo] || "#f9a01b"}" stroke-width="${en ? 2.6 : 2.2}"/>`; }).join("");
+      return `<g class="fr-term" data-term="${ts[0].id}" data-multi="${ts.map(q => q.tipo).join(" · ")}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255,255,255,.01)"/>${arcos}${usado ? `<circle cx="${cx}" cy="${cy}" r="1.4" fill="#232323" stroke="#fff" stroke-width=".5"/>` : ""}</g>`;
+    };
     function pintar() {
       R = modo === "sim" ? evaluar(f, sim) : null;
       /* primero se calcula el recorrido; si los circuitos que bajan a las cargas no entran, se agranda el espacio debajo de la caja */
@@ -801,7 +810,9 @@
           (v.e === "trip" ? `<circle cx="${w - 5}" cy="5.5" r="3" fill="#c23b2c" class="fr-alarma"/>` : "") + rt.s +
           (modo === "sim" && heat > .05 ? `<rect x="3" y="${rt.y + 1}" width="${w - 6}" height="2.6" rx="1.3" fill="#ddd"/><rect x="3" y="${rt.y + 1}" width="${Math.min(1, heat) * (w - 6)}" height="2.6" rx="1.3" fill="${heat > .7 ? "#c23b2c" : "#f59e0b"}"/>` : "") + `</g>`;
       });
-      f.items.forEach(o => terminales(o, g, f).forEach(tt => {
+      f.items.forEach(o => { const ts = terminales(o, g, f);
+        if (agrupado(o) && !ABIERTOS.has(o.id) && ts.length) { s += marcaGrupo(ts); return; }
+        ts.forEach(tt => {
         const cl = CLS[o.k], usado = f.cables.some(c => c.a === tt.id || c.b === tt.id), activo = previa === tt.id, en = R && R.vis.has(tt.id), ac = PUNTO[tt.tipo] || "#f9a01b";
         const sobre = cl === "prot" || cl === "sw" || cl === "med" || cl === "tap" || cl === "carga" || cl === "junc", chico = cl === "junc" ? (o.k === "bornT" ? 2.6 : 3.4) : 7.2;
         let marca;
@@ -809,7 +820,8 @@
         else marca = `<circle cx="${tt.x}" cy="${tt.y}" r="${activo ? 4.8 : 3.4}" fill="${ac}" stroke="${en ? "#ffb300" : "#232323"}" stroke-width="${en ? 1.8 : .9}"/>${usado ? `<circle cx="${tt.x}" cy="${tt.y}" r="1.2" fill="#fff"/>` : ""}`;
         const ly = sobre ? (tt.lado === "t" ? tt.y + 11.4 : tt.y - 8.4) : (cl === "src" ? tt.y - 5.6 : tt.y + 8);
         s += `<g class="fr-term" data-term="${tt.id}">${marca}` + (tt.tipo !== "X" && !(cl === "junc") ? `<text x="${tt.x}" y="${ly}" font-size="3.2" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" fill="#55574f">${tt.tipo}</text>` : "") + `</g>`;
-      }));
+        });
+      });
       s += `<path id="fr-prev" d="" fill="none" stroke="#f9a01b" stroke-width="1.2" stroke-dasharray="3 2.4" stroke-linejoin="round"/>`;
       if (!f.items.some(o => CLS[o.k] === "src")) s += `<text x="${g.W / 2}" y="13" text-anchor="middle" font-size="5" fill="#9a9b95" font-family="Archivo,Arial,sans-serif" font-weight="700">Sumá la acometida (bajada de línea) desde Componentes</text>`;
       /* referencias de los circuitos (también para el impreso) */
@@ -1137,6 +1149,7 @@
       if (!document.body.contains(el)) { tip.remove(); return; }
       if (arrastre || marco || e.buttons) { tip.hidden = true; return; }
       const t1 = e.target.closest && e.target.closest(".fr-term"), c1 = !t1 && e.target.closest && e.target.closest("[data-cable]");
+      if (t1 && t1.dataset.multi) { const o = f.items.find(q => q.id === t1.dataset.term.split(":")[0]); if (tipId !== "multi:" + t1.dataset.term) { tipId = "multi:" + t1.dataset.term; tip.innerHTML = `<b>${esc(o ? K[o.k].n : "Borne")}</b><br>${esc(t1.dataset.multi)}<br><span style="opacity:.75">Tocá para desplegar los bornes</span>`; } tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 16) + "px"; tip.style.top = Math.min(innerHeight - h - 8, e.clientY + 18) + "px"; return; }
       const id = t1 ? t1.dataset.term : c1 ? c1.dataset.cable : "";
       if (!id) { tip.hidden = true; tipId = ""; return; }
       if (id !== tipId) { tipId = id; tip.innerHTML = textoTip(id, !!c1); }

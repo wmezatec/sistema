@@ -137,6 +137,12 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Tableros: herramienta lupa con el teclado. Z la activa: clic acerca y Shift + clic aleja. Shift + Z la activa al revés: clic aleja y Shift + clic acerca. Esc o la misma tecla la desactiva; el cursor cambia a lupa (más o menos) y los botones de acercar y alejar quedan marcados mientras está activa.
 - Tableros: los testigos de fase se despliegan. Al tocar un borne de un aparato angosto (testigo trifásico, monofásico, digital) los bornes se abren en abanico por encima del aparato para poder elegir uno y unir el cable; se cierran al unir el cable o al tocar afuera.
 - Tableros, componentes nuevos (Medición → Instrumentos): **Testigo de fase monofásico** (1 módulo, un piloto L-N) y **Testigo digital monofásico (tester)** (1 módulo, display con la tensión; en la simulación muestra 220 o 0).
+- Foto de usuario: en Configuración → Mi usuario se elige una foto del dispositivo (PNG, JPG, WebP, GIF, AVIF, BMP; con archivos RAW se usa la vista previa JPEG que traen adentro). Se recorta cuadrada y queda en la configuración, y se ve en el menú lateral junto al nombre. Botón Quitar.
+- Configuración: se sacó el cartel sobre el modo de prueba de Google Cloud. La Papelera pasó de la lista de Presupuestos a Configuración (botón Abrir papelera con la cantidad).
+- Lista de tableros: al tocar cualquier parte de la fila se abre el tablero y se sacó el botón Abrir.
+- Tableros: nueva pestaña **Notas** junto a Frente y Unifilar, con el mismo cuadro de texto con formato (negrita, cursiva, listas, tareas) que se guarda solo.
+- Tableros: el borne de los testigos de fase se ve como una bornera convencional (un solo tornillo plateado) con el aro dividido en arcos de los colores de las fases (L1 marrón, L2 negro, L3 rojo; fase y neutro en el monofásico). Al tocarla se despliega en los bornes separados.
+- Foto de usuario: al elegirla se abre un recorte (se mueve la foto dentro de un círculo y se acerca con el control o la rueda) y se guarda solo esa parte. Los botones Elegir foto (amarillo) y Quitar quedan del mismo alto y con los colores de la marca.
 
 ## Pendientes
 Ver `pendientes.md`.

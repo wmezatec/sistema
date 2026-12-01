@@ -83,6 +83,12 @@ html{scrollbar-color:var(--naranja) var(--carbon)}
 .cfg-s{padding:14px 0;border-top:1px solid #e1e2dc}.cfg-s:first-of-type{border-top:0}
 .cfg-s h4{margin:0 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--tinta-suave)}
 .cfg-add{display:flex;gap:8px;margin-top:10px}.cfg-add input{flex:1;min-width:0}
+.avatar{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--degradado);color:var(--carbon);font-weight:800;font-size:1.3rem;overflow:hidden;flex:none}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.cf-foto{display:flex;align-items:center;gap:14px;margin-bottom:8px}.cf-foto-b{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cf-foto-b .btn{height:40px;min-height:40px;margin:0;padding:0 1.2em;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;font-weight:800}.cf-foto-b .btn[hidden]{display:none}
+.rec{display:grid;gap:12px;justify-items:center}.rec h2{margin:0;align-self:start}#rec-cv{width:min(300px,78vw);height:auto;aspect-ratio:1;border-radius:18px;background:#222;touch-action:none;cursor:grab;display:block}#rec-cv:active{cursor:grabbing}.rec input[type=range]{width:min(300px,78vw);accent-color:var(--naranja)}.rec .tools{margin:0;justify-content:center}
+.lado .usr-chip{display:flex;align-items:center;gap:10px;width:100%;padding:4px 6px;border:0;border-radius:14px;background:rgba(255,255,255,.06);color:#e6e6e0;font:inherit;font-size:.85rem;font-weight:700;text-align:left;cursor:pointer}.lado .usr-chip:hover{background:rgba(255,255,255,.12)}
+.lado .usr-chip .avatar{width:32px;height:32px;font-size:.95rem}.lado .usr-chip span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colapsado .lado .usr-chip{justify-content:center;padding:4px 0}.colapsado .lado .usr-chip span.n{display:none}
 .cfg-nota{margin:8px 0 0;font-size:.85rem;color:var(--tinta-suave)}
 .cfg-bt{display:grid;gap:4px;margin-top:8px}
 .cfg-bt button{display:flex;align-items:center;gap:10px;width:100%;padding:.65em .8em;border:0;border-radius:12px;background:#fff;color:var(--tinta);font:inherit;font-weight:600;text-align:left;cursor:pointer;box-shadow:0 1px 0 #d9dbd4}
@@ -173,7 +179,7 @@ textarea{min-height:76px;resize:vertical}
 .seg.tabs4{display:flex;flex-wrap:nowrap;width:100%;margin-bottom:14px}.seg.tabs4 button{flex:1 1 0;min-width:0;padding:0 .5em;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cab-ic{display:flex;gap:6px;align-items:center}
 .md-bar{display:flex;gap:4px;margin:0 0 6px}.md-bar button{min-width:36px;height:32px;border:0;border-radius:8px;background:#e7e8e2;color:var(--tinta);font:inherit;font-size:.9rem;cursor:pointer;padding:0 8px}
-.md-bar button:hover{background:#d9dbd3}.md-in p{margin:0}td small.src{display:inline-block;margin-top:3px;font-size:.7rem;font-weight:700;color:var(--tinta-suave);letter-spacing:.04em}.ot-notas textarea{min-height:90px;width:100%}.md-in ul,.md-in ol{margin:0;padding-left:1.2em}
+.md-bar button:hover{background:#d9dbd3}.md-in p{margin:0}td small.src{display:inline-block;margin-top:3px;font-size:.7rem;font-weight:700;color:var(--tinta-suave);letter-spacing:.04em}.tb-notas .ot-notas textarea{min-height:360px}.ot-notas textarea{min-height:90px;width:100%}.md-in ul,.md-in ol{margin:0;padding-left:1.2em}
 .hf .acc{display:flex;gap:6px;flex:none}.hf .btn.ico{width:40px;height:40px;min-height:40px}.hf .btn.ico b{font-size:1.05rem}
 .hoy-fila{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff;border-radius:14px;box-shadow:0 1px 0 #d9dbd4;border-left:5px solid transparent}
 .hoy-fila.urg{border-left-color:var(--rojo)}
@@ -1032,6 +1038,7 @@ dialog.ancho-g{width:min(980px,96vw)}dialog.ancho-g #g-c textarea{min-height:300
     </div>
     <div class="pie">
       <a class="nav" href="https://wmezatec.github.io/" target="_blank" rel="noopener" title="Página web"><svg class="ic" aria-hidden="true"><use href="#i-web"/></svg><span class="t">Página web</span></a>
+      <button class="usr-chip" id="usr-chip" type="button" title="Mi usuario" aria-label="Mi usuario"></button>
       <div class="guardado" id="guardado"><i></i><span>Cargando…</span></div>
       <button class="nav cfg" id="b-cfg" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-cfg" title="Configuración"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="t">Configuración</span></button>
       <button class="nav" id="b-campana" type="button" title="Notificaciones"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="t">Notificaciones</span><span class="cuenta" id="c-camp"></span></button>
@@ -1045,10 +1052,13 @@ dialog.ancho-g{width:min(980px,96vw)}dialog.ancho-g #g-c textarea{min-height:300
    <section class="cfg-s"><h4>Copias de seguridad</h4><label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Hacer una copia cada <input type="number" id="cf-cdias" min="1" max="60" inputmode="numeric" style="width:80px"> días</label>
    <p class="calc" id="cf-cinfo" style="margin:8px 0"></p><div class="tools" style="margin:0"><button class="btn claro" type="button" id="cf-cpick">Elegir carpeta</button><button class="btn pri" type="button" id="cf-chace">Hacer copia ahora</button></div>
    <p class="calc" style="margin:6px 0 0">Elegí la carpeta de Google Drive de WM TEC sincronizada en esta computadora. Las copias se guardan solas mientras el sistema esté abierto.</p></section>
-    <section class="cfg-s"><h4>Mi usuario</h4><div class="grid"><div><label for="cf-nombre">Nombre</label><input id="cf-nombre" autocomplete="name"></div><div><label for="cf-mail">Correo</label><input id="cf-mail" readonly></div></div></section>
+    <section class="cfg-s"><h4>Mi usuario</h4>
+      <div class="cf-foto"><span id="cf-av" class="avatar" aria-hidden="true"></span><div class="cf-foto-b"><label class="btn pri chico" for="cf-foto">Elegir foto</label><input type="file" id="cf-foto" class="sr" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.avif,.bmp,.heic,.heif,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2"><button type="button" class="btn claro chico" id="cf-foto-q">Quitar</button></div></div>
+      <p class="calc" style="margin:0 0 10px">PNG, JPG, WebP y otros formatos de imagen. Después de elegirla podés recortarla. Con los archivos RAW se usa la vista previa que traen adentro.</p>
+      <div class="grid"><div><label for="cf-nombre">Nombre</label><input id="cf-nombre" autocomplete="name"></div><div><label for="cf-mail">Correo</label><input id="cf-mail" readonly></div></div></section>
     <section class="cfg-s" id="cf-usu-s"><h4>Usuarios con acceso</h4><ul class="lista" id="cf-usu"></ul>
-      <div class="cfg-add"><label class="sr" for="cf-nuevo">Correo nuevo</label><input id="cf-nuevo" type="email" autocomplete="off"><button type="button" class="btn pri" id="cf-agregar">Agregar</button></div>
-      <p class="cfg-nota">Si la app de Google sigue en modo prueba, sumá también el correo como usuario de prueba en Google Cloud.</p></section>
+      <div class="cfg-add"><label class="sr" for="cf-nuevo">Correo nuevo</label><input id="cf-nuevo" type="email" autocomplete="off"><button type="button" class="btn pri" id="cf-agregar">Agregar</button></div></section>
+    <section class="cfg-s"><h4>Papelera</h4><p class="calc" style="margin:0">Presupuestos y archivos borrados: quedan 10 días antes de eliminarse.</p><div class="cfg-bt"><button type="button" id="b-papelera"><svg class="ic" aria-hidden="true"><use href="#i-borrar"/></svg><span id="b-pap-t">Abrir papelera</span></button></div></section>
     <section class="cfg-s"><h4>Presupuestos</h4><div class="grid"><div><label for="cf-comb">Combustible y traslado ($)</label><input id="cf-comb" inputmode="numeric" data-dinero></div></div>
       <div class="cfg-bt"><button type="button" id="b-num"><svg class="ic" aria-hidden="true"><use href="#i-pres"/></svg>Numeración de presupuestos</button></div></section>
     <section class="cfg-s"><h4>Avisos</h4><div class="cfg-bt"><button type="button" id="b-avisos"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>Activar avisos</button></div></section>
@@ -1191,7 +1201,7 @@ async function cpSet(k,v){const db=await cpDb();return new Promise(ok=>{const tx
 function cpDias(){return Math.max(1,Math.min(60,parseInt((D.cfg&&D.cfg.copiaDias)||2,10)||2))}
 async function cpInfo(){const el=document.getElementById("cf-cinfo");if(!el)return;
   const dir=await cpGet("dir").catch(()=>null),u=Number(localStorage.getItem("wmtec_copia_ult")||0);
-  el.textContent=(dir?"Carpeta: "+dir.name:"Todavía no elegiste carpeta.")+" Última copia: "+(u?new Date(u).toLocaleString("es-AR"):"nunca")+"."}
+  el.textContent=(window.showDirectoryPicker?"":"Este navegador (o el celular) no permite elegir carpetas: las copias automáticas solo funcionan en Chrome o Edge en la computadora. Acá podés usar Descargar copia (.json). ")+(dir?"Carpeta: "+dir.name:"Todavía no elegiste carpeta.")+" Última copia: "+(u?new Date(u).toLocaleString("es-AR"):"nunca")+"."}
 async function cpElegir(){if(!window.showDirectoryPicker){aviso("Este navegador no permite elegir carpetas. Usá Chrome o Edge en la computadora");return}
   const dir=await window.showDirectoryPicker({mode:"readwrite"}).catch(()=>null);if(!dir)return;await cpSet("dir",dir);aviso("Carpeta de copias: "+dir.name);cpInfo()}
 async function cpHacer(silencio){const dir=await cpGet("dir").catch(()=>null);if(!dir){if(!silencio)aviso("Elegí primero la carpeta de copias");return false}
@@ -1452,7 +1462,7 @@ function render(){
   document.querySelectorAll("[data-vista]").forEach(b=>{b.classList.toggle("on",b.dataset.vista===VISTA);b.setAttribute("aria-pressed",String(b.dataset.vista===VISTA))});
   const q=ruta(),mapa={pipeline:"clientes",tablero:"tableros",colab:"colaboradores",cliente:"clientes",diag:"diagnosticos",informe:"diagnosticos",pres:"presupuestos",papelera:"presupuestos",presdoc:"presupuestos",proy:"proyectos",proydoc:"proyectos",ot:"trabajos",remito:"trabajos"};
   document.querySelectorAll(".lado a.nav").forEach(a=>a.classList.toggle("on",!!a.dataset.r&&(a.dataset.r===q.r||a.dataset.r===mapa[q.r])));
-  if(window.menuGrupos)menuGrupos();
+  if(window.menuGrupos)menuGrupos();if(window.pintarPerfil)pintarPerfil();
   const enMas=!!document.querySelector(".mas a.nav.on"),bm=document.getElementById("b-mas"),mm=document.getElementById("mas");
   bm.classList.toggle("on",enMas);
   if(innerWidth>900&&(enMas||(()=>{try{return localStorage.getItem("wmtec_mas")!=="0"}catch(e){return true}})())){mm.classList.add("abierto");bm.setAttribute("aria-expanded","true")}
@@ -1844,13 +1854,57 @@ function cuentaMas(){cuentaCampana();const h=hoy(),n=D.cobros.filter(c=>pendient
 let USUARIOS=null,MIMAIL="";
 function abrirCfg(){const d=document.getElementById("menu-cfg"),$=id=>document.getElementById(id);
   $("cf-nombre").value=USR;$("cf-mail").value=MIMAIL||"";$("cf-mail").parentNode.hidden=!MIMAIL;$("cf-comb").value=dineroTxt(D.cfg.comb==null?20000:D.cfg.comb);$("cf-may").checked=D.cfg.mayus!==false;$("cf-cdias").value=cpDias();cpInfo();
-  $("cf-usu-s").hidden=!SB;pintarUsu();if(!d.open)d.showModal()}
+  $("cf-usu-s").hidden=!SB;pintarUsu();pintarPerfil();$("b-pap-t").textContent="Abrir papelera"+((D.papelera||[]).length?" ("+D.papelera.length+")":"");if(!d.open)d.showModal()}
 function pintarUsu(){const ul=document.getElementById("cf-usu");if(!SB||!ul)return;
   if(!USUARIOS){ul.innerHTML='<li class="vacio">Cargando…</li>';cargarUsu();return}
   ul.innerHTML=USUARIOS.map(u=>`<li class="fila"><div class="grow"><span class="ttl">${esc(u.nombre||u.email.split("@")[0])}</span><small>${esc(u.email)}</small></div>${u.email===MIMAIL?'<span class="etq">Vos</span>':`<button aria-label="Quitar" title="Quitar" type="button" class="btn chico peligro ico-eliminar" data-usu-q="${esc(u.email)}"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg></button>`}</li>`).join("")}
 function cargarUsu(){if(!SB)return;SB.from("permitidos").select("*").order("email").then(({data,error})=>{
   if(error){const ul=document.getElementById("cf-usu");if(ul)ul.innerHTML='<li class="vacio">Para administrar usuarios hay que correr usuarios.sql en Supabase.</li>';return}
   USUARIOS=data||[];const yo=USUARIOS.find(u=>u.email===MIMAIL);if(yo&&yo.nombre)USR=yo.nombre;pintarUsu()})}
+/* Foto de usuario: se elige en el dispositivo, se achica a un cuadrado y queda en la configuración (se sincroniza con el resto de los datos) */
+const clavePerfil=()=>MIMAIL||"local";
+function avatarHtml(){const f=(D.cfg.fotos||{})[clavePerfil()],ini=String(USR||MIMAIL||"?").trim().charAt(0).toUpperCase()||"?";return f?`<img src="${f}" alt="Mi foto">`:esc(ini)}
+function pintarPerfil(){const a=document.getElementById("cf-av"),c=document.getElementById("usr-chip");
+  if(a)a.innerHTML=avatarHtml();if(c)c.innerHTML=`<span class="avatar">${avatarHtml()}</span><span class="n">${esc(USR||"Mi usuario")}</span>`;
+  const q=document.getElementById("cf-foto-q");if(q)q.hidden=!(D.cfg.fotos||{})[clavePerfil()]}
+async function bitmapDe(blob){try{return await createImageBitmap(blob)}catch(e){return null}}
+/* RAW: los navegadores no lo abren, pero casi todos traen una vista previa JPEG adentro; se busca la más grande */
+async function jpegDentro(file){const b=new Uint8Array(await file.arrayBuffer()),c=[];
+  for(let i=0;i<b.length-3;i++){if(b[i]===255&&b[i+1]===216&&b[i+2]===255){let j=i+2;while(j<b.length-1&&!(b[j]===255&&b[j+1]===217))j++;if(j-i>3000)c.push([i,j+2])}}
+  c.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]));
+  for(const [i,j] of c.slice(0,6)){const bm=await bitmapDe(new Blob([b.subarray(i,j)],{type:"image/jpeg"}));if(bm)return bm}
+  return null}
+/* Recorte: se mueve y se acerca la foto dentro de un círculo y se guarda solo esa parte */
+function recortarFoto(bm){return new Promise(res=>{
+  let d=document.getElementById("dlg-rec");
+  if(!d){d=document.createElement("dialog");d.id="dlg-rec";d.innerHTML='<form method="dialog" class="rec"><h2>Recortar foto</h2><canvas id="rec-cv" width="300" height="300"></canvas><input type="range" id="rec-z" min="1" max="4" step="0.01" value="1" aria-label="Acercar"><p class="calc" style="margin:0;text-align:center">Arrastrá la foto para moverla y usá el control para acercarla.</p><div class="tools"><button type="button" class="btn claro" id="rec-no">Cancelar</button><button type="button" class="btn pri" id="rec-ok">Usar foto</button></div></form>';document.body.appendChild(d)}
+  const cv=d.querySelector("#rec-cv"),g=cv.getContext("2d"),z=d.querySelector("#rec-z"),V0=300,min=V0/Math.min(bm.width,bm.height);
+  let k=1,ox=(V0-bm.width*min)/2,oy=(V0-bm.height*min)/2;
+  const sc=()=>min*k,fija=()=>{ox=Math.min(0,Math.max(V0-bm.width*sc(),ox));oy=Math.min(0,Math.max(V0-bm.height*sc(),oy))};
+  const pinta=()=>{fija();g.clearRect(0,0,V0,V0);g.drawImage(bm,ox,oy,bm.width*sc(),bm.height*sc());
+    g.save();g.fillStyle="rgba(20,20,20,.55)";g.beginPath();g.rect(0,0,V0,V0);g.arc(V0/2,V0/2,V0/2-4,0,Math.PI*2,true);g.fill("evenodd");g.restore();
+    g.strokeStyle="#FFB300";g.lineWidth=2;g.beginPath();g.arc(V0/2,V0/2,V0/2-4,0,Math.PI*2);g.stroke()};
+  z.value=1;
+  z.oninput=()=>{const c=V0/2,antes=sc(),px=(c-ox)/antes,py=(c-oy)/antes;k=+z.value;ox=c-px*sc();oy=c-py*sc();pinta()};
+  let dr=null;
+  cv.onpointerdown=e=>{dr={x:e.clientX,y:e.clientY,ox,oy};try{cv.setPointerCapture(e.pointerId)}catch(x){}};
+  cv.onpointermove=e=>{if(!dr)return;const f=V0/cv.getBoundingClientRect().width;ox=dr.ox+(e.clientX-dr.x)*f;oy=dr.oy+(e.clientY-dr.y)*f;pinta()};
+  cv.onpointerup=cv.onpointercancel=()=>{dr=null};
+  cv.onwheel=e=>{e.preventDefault();z.value=Math.min(4,Math.max(1,+z.value+(e.deltaY<0?.1:-.1)));z.oninput()};
+  const fin=v=>{d.close();res(v)};
+  d.querySelector("#rec-no").onclick=()=>fin(null);
+  d.oncancel=()=>res(null);
+  d.querySelector("#rec-ok").onclick=()=>{const t=256,o=document.createElement("canvas");o.width=o.height=t;const h=o.getContext("2d"),f=t/V0;h.fillStyle="#fff";h.fillRect(0,0,t,t);h.drawImage(bm,ox*f,oy*f,bm.width*sc()*f,bm.height*sc()*f);fin(o.toDataURL("image/jpeg",.86))};
+  pinta();d.showModal()})}
+async function fotoPerfil(file){
+  let bm=await bitmapDe(file);if(!bm)bm=await jpegDentro(file);
+  if(!bm){aviso("No se pudo leer esa imagen. Probá con PNG, JPG o WebP");return}
+  const url=await recortarFoto(bm);if(!url)return;
+  (D.cfg.fotos=D.cfg.fotos||{})[clavePerfil()]=url;guardar();pintarPerfil();aviso("Foto guardada")}
+document.getElementById("cf-foto").onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(f)fotoPerfil(f)};
+document.getElementById("cf-foto-q").onclick=()=>{if(D.cfg.fotos)delete D.cfg.fotos[clavePerfil()];guardar();pintarPerfil()};
+document.getElementById("usr-chip").onclick=()=>abrirCfg();
+document.getElementById("b-papelera").onclick=()=>{document.getElementById("menu-cfg").close();location.hash="#papelera"};
 document.getElementById("cf-nombre").onchange=e=>{const v=e.target.value.trim().slice(0,60);if(!v)return;USR=v;
   if(SB)SB.from("permitidos").update({nombre:v}).eq("email",MIMAIL).then(({error})=>{if(error)aviso("No se pudo guardar el nombre");else{aviso("Nombre guardado");USUARIOS=null;pintarUsu()}});
   else{D.cfg.nombre=v;guardar()}};
@@ -2066,7 +2120,7 @@ function vPapelera(){
     const p=x.p;return`<tr><td>${esc(p.num)}</td><td>${esc(nomCorto(cli(p.cid)))}</td><td>${esc(p.titulo||"")}</td><td class="num">${fmt(montoPres(p))}</td><td>${dias}</td><td class="num"><button class="btn chico pri" data-a="pres-rest" data-id="${p.id}">Restaurar</button> <button class="btn chico peligro" data-a="pres-purga" data-id="${p.id}">Eliminar</button></td></tr>`}).join("")||'<tr><td colspan="6"><div class="vacio">La papelera está vacía.</div></td></tr>'}</tbody></table></div>`;
 }
 function vPresupuestos(){
-  V.innerHTML=`<div class="cab"><div><h1>Presupuestos</h1></div><a class="btn chico claro" href="#papelera">Papelera${(D.papelera||[]).length?" ("+D.papelera.length+")":""}</a></div>
+  V.innerHTML=`<div class="cab"><div><h1>Presupuestos</h1></div></div>
   <div class="tabla-w"><table class="t"><thead><tr><th>N°</th><th>Cliente</th><th>Trabajo</th><th>Fecha</th><th>Vence</th><th class="num">Monto</th><th>Estado</th></tr></thead><tbody>${D.pres.slice().sort((a,b)=>a.num<b.num?1:-1).map(p=>`<tr data-go="#presdoc/${p.id}" data-ctx="pres:${p.id}" style="cursor:pointer"><td><a href="#presdoc/${p.id}">${p.num}</a></td><td>${esc(nomCorto(cli(p.cid)))}</td><td>${esc(p.titulo||"")}</td><td>${fecha(p.fecha)}</td><td class="${p.estado==="enviado"&&vencePres(p)<hoy()?"vence":""}">${p.estado==="enviado"?fecha(vencePres(p)):"—"}</td><td class="num">${fmt(montoPres(p))}</td><td><span class="etq ${p.estado==="aceptado"?"ok":p.estado==="enviado"?"az":""}">${EST_PRES[p.estado]}</span></td></tr>`).join("")||`<tr><td colspan="7"><div class="vacio">Todavía no hay presupuestos. Creá uno desde la ficha de un cliente o desde un diagnóstico.</div></td></tr>`}</tbody></table></div>`;
 }
 function nuevoPres(cid,diagId,tid){
@@ -2284,7 +2338,7 @@ var TBF=null;/* cliente cuyos tableros se muestran (desde la ficha del cliente);
 function vTableros(){tabModo="frente";
   const l=D.tableros.filter(t=>!TBF||t.cid===TBF).slice().sort((a,b)=>a.fecha<b.fecha?1:-1);
   V.innerHTML=`<div class="cab"><div><h1>Tableros</h1>${TBF?`<p>Tableros de ${esc(nomCorto(cli(TBF))||"el cliente")} · <button class="btn chico claro" data-a="tb-todos">Ver todos</button></p>`:""}</div><button class="btn pri" data-a="nuevotab">+ Nuevo tablero</button></div>
-  <div class="tabla-w"><table class="t"><thead><tr><th>Tablero</th><th>Cliente</th><th>Modificado</th><th class="num">Elementos</th><th></th></tr></thead><tbody>${l.map(t=>`<tr><td><a href="#tablero/${t.id}" data-frente="1">${esc(t.nombre)}</a></td><td>${t.cid?`<a href="#cliente/${t.cid}">${esc(nomCorto(cli(t.cid)))}</a>`:"—"}</td><td>${fecha(t.fecha)}</td><td class="num">${contarTab(t)}</td><td class="num"><a class="btn chico pri" href="#tablero/${t.id}">Abrir</a></td></tr>`).join("")||'<tr><td colspan="5"><div class="vacio">Todavía no diseñaste ningún tablero.</div></td></tr>'}</tbody></table></div>`;
+  <div class="tabla-w"><table class="t"><thead><tr><th>Tablero</th><th>Cliente</th><th>Modificado</th><th class="num">Elementos</th></tr></thead><tbody>${l.map(t=>`<tr data-go="#tablero/${t.id}" style="cursor:pointer"><td><a href="#tablero/${t.id}" data-frente="1">${esc(t.nombre)}</a></td><td>${t.cid?`<a href="#cliente/${t.cid}">${esc(nomCorto(cli(t.cid)))}</a>`:"—"}</td><td>${fecha(t.fecha)}</td><td class="num">${contarTab(t)}</td></tr>`).join("")||'<tr><td colspan="4"><div class="vacio">Todavía no diseñaste ningún tablero.</div></td></tr>'}</tbody></table></div>`;
 }
 let tabModo="frente",frenteApi=null;
 /* Unifilar generado desde el frente: acometida -> general -> diferenciales -> térmicas -> cargas.
@@ -2349,13 +2403,17 @@ function vTablero(id){
   const IB = {exp: '<path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14"/>', imp: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>', del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>', gen: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'};
   const ib = (id, ic, tip, cls, extra) => `<button type="button" class="ibtn${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""} data-tip="${tip}" aria-label="${tip}"${extra || ""}><svg viewBox="0 0 24 24" aria-hidden="true">${IB[ic]}</svg></button>`;
   const cab=`<div class="tb-top no-print"><a class="btn chico claro" href="#tableros" data-tip="Volver a la lista de tableros"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Tableros</a><label class="sr" for="tb-n">Nombre</label><input id="tb-n" class="tb-nom" value="${esc(t.nombre)}"><label class="sr" for="tb-c">Cliente</label><select id="tb-c" data-cli><option value="">— Sin cliente —</option>${cliOpts(t.cid)}</select>
-  <div class="seg seg-chico" role="tablist"><button role="tab" class="${tabModo==="frente"?"on":""}" data-tabmodo="frente" data-tip="Dibujo del frente con rieles y dispositivos">Frente</button><button role="tab" class="${tabModo==="unifilar"?"on":""}" data-tabmodo="unifilar" data-tip="Esquema unifilar">Unifilar</button></div><span class="grow"></span>
+  <div class="seg seg-chico" role="tablist"><button role="tab" class="${tabModo==="frente"?"on":""}" data-tabmodo="frente" data-tip="Dibujo del frente con rieles y dispositivos">Frente</button><button role="tab" class="${tabModo==="unifilar"?"on":""}" data-tabmodo="unifilar" data-tip="Esquema unifilar">Unifilar</button><button role="tab" class="${tabModo==="notas"?"on":""}" data-tabmodo="notas" data-tip="Notas del tablero">Notas</button></div><span class="grow"></span>
   ${tabModo==="frente"?ib("tb-exp","exp","Exportar imagen (SVG)")+ib("","imp","Imprimir",""," onclick=\"window.print()\""):""}${tabModo==="unifilar"?ib("tb-gen","gen","Rehacer el unifilar desde el frente (reemplaza el dibujo actual)")+ib("tb-pdf","pdf","Exportar a PDF con rótulo"):""}${ib("","del","Borrar el tablero","rojo",` data-a="borrartab" data-id="${t.id}"`)}</div>`;
   frenteApi=null;
   if(tabModo==="frente"){
     V.innerHTML=cab+'<div id="frente-box"></div>';
     frenteApi=Frente.montar(V.querySelector("#frente-box"),t,()=>{t.fecha=hoy();guardar()});
     const ex=V.querySelector("#tb-exp");if(ex)ex.onclick=()=>frenteApi.exportar();
+  }else if(tabModo==="notas"){
+    V.innerHTML=cab+`<section class="card barra tb-notas"><div class="sec-cab"><h2>Notas del tablero</h2><span class="calc" id="tbn-est">Se guardan solas</span></div><div class="ot-notas"><label class="sr" for="tbn">Notas</label><textarea id="tbn" data-bar>${esc(t.notas||"")}</textarea></div></section>`;
+    const ta=V.querySelector("#tbn");let tm=null;
+    ta.addEventListener("input",()=>{clearTimeout(tm);const e0=document.getElementById("tbn-est");if(e0)e0.textContent="Guardando…";tm=setTimeout(()=>{t.notas=ta.value;t.fecha=hoy();guardar();const e=document.getElementById("tbn-est");if(e)e.textContent="Guardado"},600)});
   }else{
     if(!/^https?:$/.test(location.protocol)){V.innerHTML=cab+'<div class="vacio">El esquema unifilar necesita abrir el sistema desde la web o desde iniciar.bat, no desde un archivo suelto.</div>'}
     else{
