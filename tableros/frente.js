@@ -5,7 +5,9 @@
   const M = 18, H = 116, PASO = 180, MX = 26, MY = 30, TOP0 = 74, LW = 48, LH = 56, GAP = 34, ISC = 3000;
   /* GAPX: espacio extra debajo de la caja cuando hay muchos circuitos que bajan a las cargas */
   let TOP = TOP0, GAPX = 0;
-  const CLS = { termo: "prot", difer: "prot", general: "prot", fusible: "prot", guardamotor: "prot", contactor: "sw", rele: "sw", temporizador: "sw", horario: "sw", relewifi: "sw", voltimetro: "tap", amperimetro: "med", medidor1: "med", medidor3: "med", bornera: "junc", barraN: "junc", barraT: "junc", distrib: "junc", bornT: "junc", dps: "tap", monitor: "tap", detfase: "tap", piloto: "tap", fuente: "carga", reserva: "none", acometida: "src" };
+  /* aparatos angostos cuyos bornes se despliegan al tocarlos (testigos de fase) */
+  const ABIERTOS = new Set();
+  const CLS = { termo: "prot", difer: "prot", general: "prot", fusible: "prot", guardamotor: "prot", contactor: "sw", rele: "sw", temporizador: "sw", horario: "sw", relewifi: "sw", voltimetro: "tap", amperimetro: "med", medidor1: "med", medidor3: "med", bornera: "junc", barraN: "junc", barraT: "junc", distrib: "junc", bornT: "junc", dps: "tap", monitor: "tap", detfase: "tap", testigo: "tap", piloto: "tap", fuente: "carga", reserva: "none", acometida: "src" , testigom: "tap", testigod: "tap" };
   /* Polos: 1, "1N" (fase + neutro), 2, 3 y 4. Cada polo ocupa un módulo DIN de 18 mm. */
   const polN = p => (p && p.polos === "1N" ? 2 : Math.max(1, Math.round(+(p && p.polos) || 1)));
   const POL_TXT = { 1: "1P", "1N": "1P+N", 2: "2P", 3: "3P", 4: "4P" };
@@ -42,6 +44,17 @@
       `<rect x="3.6" y="44.5" width="9.4" height="8.4" rx="1.4" fill="#2b5bd7" stroke="#173a8a" stroke-width=".5"/>` + t(8.3, 51, 5, "T", 'fill="#fff" font-weight="700"') +
       `<rect x="${w - 13.4}" y="44.5" width="10" height="8.4" rx="1.4" fill="#fff" stroke="#232323" stroke-width=".6"/>` + t(w - 8.4, 50.8, (p.clase || "A").length > 1 ? 3.8 : 5, p.clase || "A", 'fill="#232323" font-weight="800"') +
       t(w / 2, 71.4, 3, `Tipo ${p.clase || "A"}`, 'fill="#55574f" font-weight="800"') + banda(w, 1, v.e, "#2b5bd7", 55, 12),
+    /* testigo de fase trifásico (ojo de buey): tres pilotos L1-L2-L3 en un módulo, se apagan si falta la fase */
+    testigo: (w, p, v) => { const ok = !v.sim || v.on, cx = w / 2, lw = Math.min(11, w - 6), cols = ["#ff6a5c", "#2fe06b", "#4cc3ff"], apag = "#8a8c86";
+      return cuerpo(w, "#eceae6") + ["L1", "L2", "L3"].map((x, i) => { const y = 24 + i * 15; return t(cx, y - .8, 2.6, x, 'fill="#55574f" font-weight="800"') + (ok ? `<rect x="${cx - lw / 2 - 1.6}" y="${y}" width="${lw + 3.2}" height="11.4" rx="3.4" fill="${cols[i]}" opacity=".28"/>` : "") + `<rect x="${cx - lw / 2}" y="${y + 1.4}" width="${lw}" height="8.6" rx="2.4" fill="${ok ? cols[i] : apag}" stroke="#d9d9d4" stroke-width=".6"/><rect x="${cx - lw / 2 + 1.6}" y="${y + 2.6}" width="${lw - 3.2}" height="1.8" rx=".9" fill="#fff" opacity="${ok ? .55 : .25}"/>`; }).join("");
+    },
+    /* testigo de fase monofásico: un piloto entre fase y neutro */
+    testigom: (w, p, v) => { const ok = !v.sim || v.on, cx = w / 2, lw = Math.min(11, w - 6);
+      return cuerpo(w, "#eceae6") + t(cx, 25, 2.8, "L-N", 'fill="#55574f" font-weight="800"') + (ok ? `<rect x="${cx - lw / 2 - 1.6}" y="28" width="${lw + 3.2}" height="13" rx="3.6" fill="#2fe06b" opacity=".28"/>` : "") +
+        `<rect x="${cx - lw / 2}" y="29.4" width="${lw}" height="10.4" rx="2.6" fill="${ok ? "#2fe06b" : "#8a8c86"}" stroke="#d9d9d4" stroke-width=".6"/><rect x="${cx - lw / 2 + 1.6}" y="30.8" width="${lw - 3.2}" height="2" rx="1" fill="#fff" opacity="${ok ? .55 : .25}"/>` + t(cx, 50, 2.8, "230 V", gris); },
+    /* testigo digital monofásico (tester): display con la tensión */
+    testigod: (w, p, v) => { const cx = w / 2;
+      return cuerpo(w, "#eceae6") + t(cx, 24, 2.7, "Tester", 'fill="#55574f" font-weight="800"') + lcd(w, 28, 16, v.txt != null ? v.txt : "230", "#7CFF9B") + t(cx, 52, 3.2, "V ~", 'fill="#232323" font-weight="800"') + `<circle cx="${cx}" cy="60" r="2.2" fill="${v.sim && !v.on ? "#6b6d66" : "#2fe06b"}"/>`; },
     /* monitor de fase trifásico: secuencia L1-L2-L3 y falta de fase, con contacto de salida 11-12-14 */
     detfase: (w, p, v) => { const ok = !v.sim || v.on, cx = w / 2;
       return cuerpo(w, "#e9ecef") + t(cx, 27, w < 30 ? 3 : 3.6, "Monitor de fase", negro) +
@@ -139,6 +152,9 @@
     guardamotor: { n: "Guardamotor", cat: "prot", mod: () => 3, def: { rango: "4-6.3" }, campos: ["rango"], d: p => `Guardamotor ${p.rango} A` },
     fusible: { n: "Portafusible", cat: "prot", polos: [1, 2, 3], mod: polN, def: { polos: 1, amp: "16" }, campos: ["polos", "amp"], d: p => `Portafusible ${polTxt(p)} ${p.amp} A` },
     detfase: { n: "Monitor de fase", cat: "prot", mod: p => Math.max(1, Math.min(3, +p.n || 2)), def: { n: 2 }, campos: ["n"], nmax: 3, d: p => `Monitor de fase trifásico (secuencia y falta de fase) ${p.n || 2} módulos` },
+    testigo: { n: "Testigo de fase trifásico", cat: "med", mod: () => 1, def: {}, campos: [], d: () => "Testigo de fase trifásico (ojo de buey) 3 LED L1 L2 L3" },
+    testigom: { n: "Testigo de fase monofásico", cat: "med", mod: () => 1, def: {}, campos: [], d: () => "Testigo de fase monofásico (ojo de buey) 1 LED" },
+    testigod: { n: "Testigo digital monofásico (tester)", cat: "med", mod: () => 1, def: {}, campos: [], d: () => "Testigo digital monofásico con display de tensión (tester)" },
     voltimetro: { n: "Voltímetro", cat: "med", mod: () => 2, def: {}, campos: [], d: () => "Voltímetro digital" },
     amperimetro: { n: "Amperímetro", cat: "med", mod: () => 2, def: {}, campos: [], d: () => "Amperímetro digital" },
     medidor1: { n: "Medidor monofásico", cat: "med", mod: () => 4, def: {}, campos: [], d: () => "Medidor de energía monofásico" },
@@ -162,7 +178,7 @@
   const CAT = [["prot", "Protecciones"], ["med", "Medición"], ["ctl", "Control"], ["con", "Conexión"], ["acom", "Acometida y cargas"], ["otro", "Otros"]];
   /* Subcategorías dentro de cada categoría del catálogo */
   const SUB = { termo: "Térmicas (disyuntores)", difer: "Diferenciales", general: "Interruptores generales", fusible: "Fusibles", dps: "Protecciones especiales", guardamotor: "Protecciones especiales", detfase: "Protecciones especiales",
-    voltimetro: "Instrumentos", amperimetro: "Instrumentos", medidor1: "Medidores de energía", medidor3: "Medidores de energía",
+    voltimetro: "Instrumentos", testigo: "Instrumentos", testigom: "Instrumentos", testigod: "Instrumentos", amperimetro: "Instrumentos", medidor1: "Medidores de energía", medidor3: "Medidores de energía",
     rele: "Maniobra", contactor: "Maniobra", monitor: "Maniobra", temporizador: "Temporización", horario: "Temporización", relewifi: "Temporización", fuente: "Alimentación", piloto: "Señalización",
     distrib: "Distribución", bornera: "Distribución", bornT: "Tierra y neutro", barraN: "Tierra y neutro", barraT: "Tierra y neutro",
     acometida: "Acometida", lampara: "Iluminación y tomas", toma: "Iluminación y tomas" };
@@ -244,11 +260,11 @@
   function polosDe(o) {
     switch (o.k) {
       case "termo": case "difer": case "general": case "dps": case "fusible": case "contactor": return POLOS_T[o.p.polos] || ["L1"];
-      case "guardamotor": case "detfase": return ["L1", "L2", "L3"];
+      case "guardamotor": case "detfase": case "testigo": return ["L1", "L2", "L3"];
       case "medidor1": return ["L1", "N"];
       case "medidor3": case "monitor": return ["L1", "L2", "L3", "N"];
       case "amperimetro": case "rele": case "temporizador": case "horario": case "relewifi": return ["L1"];
-      case "voltimetro": case "piloto": case "fuente": return ["L1", "N"];
+      case "voltimetro": case "piloto": case "fuente": case "testigom": case "testigod": return ["L1", "N"];
       case "acometida": return o.p.tipo === "tri" ? ["L1", "L2", "L3", "N", "PE"] : ["L1", "N", "PE"];
       default: return CLS[o.k] === "load" ? (LOAD[o.k].tri ? ["L1", "L2", "L3", "PE"] : ["L1", "N", "PE"]) : [];
     }
@@ -259,14 +275,15 @@
     if (c === "load") { const pl = polosDe(o); return pl.map((tp, i) => T("t", tp, p.x + 6 + i * (34 / (pl.length - 1)), p.y - 8)); }
     const w = enRiel(o) ? modOf(o) * M : 0, top = p.y + 10, bot = p.y + H - 10;
     if (c === "prot" || c === "sw" || c === "med") { const pl = polosDe(o); pl.forEach((tp, i) => { const x = p.x + w * (i + .5) / pl.length; r.push(T("t", tp, x, top)); r.push(T("b", tp, x, bot)); }); return r; }
-    if (c === "tap" || c === "carga") { const pl = polosDe(o); pl.forEach((tp, i) => r.push(T("t", tp, p.x + w * (i + .5) / pl.length, top))); return r; }
+    if (c === "tap" || c === "carga") { const pl = polosDe(o), abre = c === "tap" && pl.length >= 2 && w / pl.length < 12 && ABIERTOS.has(o.id);
+      pl.forEach((tp, i) => r.push(T("t", tp, abre ? p.x + w / 2 + (i - (pl.length - 1) / 2) * 17 : p.x + w * (i + .5) / pl.length, abre ? top - 14 : top))); return r; }
     if (c === "junc") { juncBornes(o).forEach(b => r.push(T(b.lado, b.tipo, p.x + b.x, p.y + b.y, `${o.id}:${b.s}`))); return r; }
     return r;
   }
 
   /* ---------- Circuitos: cada protección de rama (térmica, fusible, guardamotor) arma un circuito con su color y número ---------- */
   const CABEZA = new Set(["termo", "fusible", "guardamotor"]);
-  const RAMA = new Set(["contactor", "rele", "temporizador", "horario", "relewifi", "dps", "voltimetro", "piloto", "monitor", "detfase", "fuente"]);
+  const RAMA = new Set(["contactor", "rele", "temporizador", "horario", "relewifi", "dps", "voltimetro", "piloto", "monitor", "detfase", "testigo", "testigom", "testigod", "fuente"]);
   const CIRC_COL = ["#2b6cd8", "#2f9e57", "#d6336c", "#7c3aed", "#0e9aa7", "#b45309", "#65a30d", "#475569", "#db2777", "#0891b2", "#9333ea", "#a16207"];
   function circuitos(f) {
     const porId = new Map(f.items.map(o => [o.id, o])), vec = new Map(), memo = new Map();
@@ -520,11 +537,12 @@
   .fr-log li b{font-variant-numeric:tabular-nums;color:#55574f;margin-right:6px}
   @media print{.fr-pal,.fr-cab,.fr-prop,.fr-simp{display:none}.fr{display:block}.fr-lienzo,.fr-lista{border:0;background:#fff}}
   .fr2{display:grid;grid-template-columns:50px minmax(0,1fr) 300px;gap:10px;height:100%;min-height:0}
-  .fr-rail{display:flex;flex-direction:column;gap:4px;padding:7px 5px;background:#f7f7f3;border:1px solid #c9cbc4;border-radius:18px;align-self:start;max-height:100%;overflow:visible}
-  .fr-rail button{position:relative;width:38px;height:38px;border:0;border-radius:12px;background:none;color:#3a3b36;display:grid;place-items:center;padding:0;cursor:pointer}
+  .fr-ttip{position:fixed;z-index:9999;pointer-events:none;background:#232323;color:#fff;padding:7px 11px;border-radius:12px;font:600 12px/1.35 Archivo,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:260px;border-left:4px solid #f9a01b}.fr-ttip[hidden]{display:none}
+  .fr-rail{display:flex;flex-direction:column;gap:3px;padding:6px 5px;background:#f7f7f3;border:1px solid #c9cbc4;border-radius:18px;align-self:start;max-height:100%;overflow:visible}
+  .fr-rail button{position:relative;width:36px;height:36px;border:0;border-radius:12px;background:none;color:#3a3b36;display:grid;place-items:center;padding:0;cursor:pointer}
   .fr-rail button:hover{background:#ececE6}.fr-rail button.on{background:#232323;color:#fff}.fr-rail button.on.sim{background:#c23b2c}
   .fr-rail button:disabled{opacity:.3;cursor:default}.fr-rail button:disabled:hover{background:none}
-  .fr-rail hr{border:0;border-top:1px solid #d6d8d0;margin:3px 5px;width:28px}
+  .fr-rail hr{border:0;border-top:1px solid #d6d8d0;margin:2px 4px;width:26px}
   .fr-rail svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .fr-rail [data-tip]:hover::after,.fr-rail [data-tip]:focus-visible::after{left:calc(100% + 10px);top:50%;transform:translateY(-50%)}
   .fr-mid{display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -543,6 +561,7 @@
   .fr-lado .fr-cab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}.fr-lado .fr-cab>div:first-child{grid-column:1/-1}
   .fr-lado .fr-cab input,.fr-lado .fr-cab select{width:100%}
   .fr-lado .fr-prop .g{grid-template-columns:1fr 1fr}
+  @media (min-width:901px) and (max-height:820px){.fr-rail button{height:31px}.fr-rail hr{margin:1px 4px}}
   @media print{.fr-rail,.fr-lado{display:none}.fr2{display:block;height:auto}}
   @media (max-width:900px){.fr2{grid-template-columns:1fr;height:auto}.fr-rail{flex-direction:row;flex-wrap:wrap;align-self:stretch}.fr-rail hr{width:1px;height:28px;border-top:0;border-left:1px solid #d6d8d0;margin:5px 3px}.fr2 .fr-lienzo{min-height:60vh}.fr-lado{max-height:70vh}}
   @media (max-width:900px){.fr{grid-template-columns:1fr}.fr-pal{position:static;max-height:none}}
@@ -569,7 +588,7 @@
 
   function montar(el, tb, alCambiar) {
     if (!document.getElementById("fr-css")) { const s = document.createElement("style"); s.id = "fr-css"; s.textContent = CSS; document.head.appendChild(s); }
-    const f = iniciar(tb); let sel = null, selC = null, arrastre = null, sim = mk(), modo = "armar", mano = false, R = null, ultimaSig = "", timer = null, previa = null;
+    const f = iniciar(tb); let sel = null, selC = null, arrastre = null, sim = mk(), modo = "armar", mano = false, zt = 0, R = null, ultimaSig = "", timer = null, previa = null;
     let zoom = innerWidth < 900 ? 100 : 62; try { zoom = +localStorage.getItem("fr-zoom") || zoom; } catch (e) { }
     let multi = new Set(), marco = null, clip = null, hist = [], hpos = -1, hsig = "", ht = null, restaurando = false;
     const guardar = () => { alCambiar && alCambiar(); if (!restaurando) { clearTimeout(ht); ht = setTimeout(pushHist, 350); } };
@@ -634,7 +653,7 @@
           "<hr>" + b("copy", "copiar", "Copiar lo seleccionado (Ctrl+C)") + b("cut", "cortar", "Cortar (Ctrl+X)") + b("paste", "pegar", "Pegar (Ctrl+V)") + b("dup", "duplicar", "Duplicar (Ctrl+D)") +
           "<hr>" + b("selall", "todo", "Seleccionar todo (Ctrl+A)") + b("del", "basura", "Quitar lo seleccionado (Suprimir)") +
           "<hr>" + b("auto", "rayo", "Cablear solo: acometida, protecciones y cargas") + b("quitarc", "cortacable", "Quitar todos los cables") : "") +
-        "<hr>" + b("zin", "masz", "Acercar") + b("zout", "menosz", "Alejar") + b("fit", "ajustar", "Ajustar a la pantalla") + b("mano", "mano", "Mano: arrastrá para desplazarte por el tablero (H). También: rueda apretada", mano ? "on" : "");
+        "<hr>" + b("zin", "masz", "Acercar (Z + clic)", zt > 0 ? "on" : "") + b("zout", "menosz", "Alejar (Shift + Z + clic)", zt < 0 ? "on" : "") + b("fit", "ajustar", "Ajustar a la pantalla") + b("mano", "mano", "Mano: arrastrá para desplazarte por el tablero (H). También: rueda apretada", mano ? "on" : "");
       syncHist();
     }
     let ptab = "comp", ultSel = "", noAuto = false;
@@ -670,7 +689,17 @@
       const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); lzEl.style.cursor = mano ? "grab" : ""; };
       window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     }, true);
-    function alternarMano() { mano = !mano; lzEl.style.cursor = mano ? "grab" : ""; pintarRail(); }
+    /* Herramienta lupa: Z (clic acerca, Shift + clic aleja) o Shift + Z (clic aleja, Shift + clic acerca) */
+    const cursorHerr = (shift) => { lzEl.style.cursor = mano ? "grab" : zt ? ((zt > 0) !== !!shift ? "zoom-in" : "zoom-out") : ""; };
+    function alternarMano() { mano = !mano; if (mano) zt = 0; cursorHerr(); pintarRail(); }
+    function alternarZoom(sentido) { zt = zt === sentido ? 0 : sentido; if (zt) mano = false; cursorHerr(); pintarRail(); aviso(zt > 0 ? "Lupa: clic acerca, Shift + clic aleja (Esc o Z para salir)" : zt < 0 ? "Lupa: clic aleja, Shift + clic acerca (Esc o Shift + Z para salir)" : "Lupa desactivada"); }
+    lzEl.addEventListener("pointerdown", e => {
+      if (!zt || e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      const acerca = (zt > 0) !== e.shiftKey; zoomEn(zoom * (acerca ? 1.35 : 1 / 1.35), e.clientX, e.clientY);
+    }, true);
+    const shiftCur = e => { if (e.key === "Shift" && zt) cursorHerr(e.type === "keydown"); };
+    document.addEventListener("keydown", shiftCur); document.addEventListener("keyup", shiftCur);
     function info() {
       const m = medidas(f), u = usados(f), tot = f.filas * f.mpf;
       $("fr-info").textContent = `Caja de ${tot} módulos (${f.filas} ${f.filas === 1 ? "fila" : "filas"} de ${f.mpf}) · ${m.ancho} x ${m.alto} x ${m.prof} mm · ocupados ${u} de ${tot} módulos (${tot ? Math.round(u / tot * 100) : 0} %)`;
@@ -682,7 +711,7 @@
       if (modo !== "sim" || !R) return {};
       const d = R.dev.get(o.id) || {}, v = { sim: 1, on: !!d.vivo };
       if (c === "prot" || c === "sw") v.e = sim.disparo[o.id] ? "trip" : sim.cerrado[o.id] === false ? "off" : "on";
-      if (o.k === "voltimetro") v.txt = d.vivo ? "220" : "0";
+      if (o.k === "voltimetro" || o.k === "testigod") v.txt = d.vivo ? "220" : "0";
       if (o.k === "amperimetro") v.txt = d.vivo ? d.I.toFixed(d.I >= 100 ? 0 : 1) : "0.0";
       if (o.k === "medidor1" || o.k === "medidor3") { v.txt = ((d.vivo ? d.P || 0 : 0) / 1000).toFixed(2); v.sub = "kW"; }
       if (c === "load") { const e = R.estados[o.id] || {}; v.f = sim.falla[o.id]; v.i = d.I; v.on = !!d.vivo && sim.cerrado[o.id] !== false; if (R.src && sim.red && sim.cerrado[o.id] !== false) v.motivo = !e.okF ? "sin fase" : !e.okN ? "sin neutro" : ""; }
@@ -804,7 +833,7 @@
       const its = f.items.filter(o => enRiel(o) && !K[o.k].sinLista).sort((a, b) => a.f - b.f || a.x - b.x), C = circuitos(f), tot = f.filas * f.mpf;
       $("fr-lista").innerHTML = `<h3 style="margin:0 0 8px">Elementos del tablero</h3>` + (its.length ? `<table><thead><tr><th>Elemento</th><th>Polos</th><th>Mód.</th><th>Lugar</th></tr></thead><tbody>${its.map(o => {
         const cn = C.info.get(o.id);
-        return `<tr data-id="${o.id}"${multi.has(o.id) ? ' class="on"' : ""}><td>${cn ? `<b class="fr-cn" style="background:${cn.col}">C${cn.n}</b> ` : ""}${esc(K[o.k].d(o.p))}${o.rot ? `<br><small>${esc(o.rot)}</small>` : ""}</td><td>${o.p.polos != null ? esc(polTxt(o.p)) : o.k === "detfase" ? "3F" : "—"}</td><td>${modOf(o)}</td><td>F${o.f + 1} · ${o.x + 1}</td></tr>`;
+        return `<tr data-id="${o.id}"${multi.has(o.id) ? ' class="on"' : ""}><td>${cn ? `<b class="fr-cn" style="background:${cn.col}">C${cn.n}</b> ` : ""}${esc(K[o.k].d(o.p))}${o.rot ? `<br><small>${esc(o.rot)}</small>` : ""}</td><td>${o.p.polos != null ? esc(polTxt(o.p)) : (o.k === "detfase" || o.k === "testigo") ? "3F" : "—"}</td><td>${modOf(o)}</td><td>F${o.f + 1} · ${o.x + 1}</td></tr>`;
       }).join("")}</tbody><tfoot><tr><td colspan="2">Total ocupado</td><td>${usados(f)}</td><td>de ${tot}</td></tr></tfoot></table>` : `<p style="margin:0;color:#55574f">Agregá dispositivos con el botón + de cada lugar libre o desde Componentes.</p>`);
     }
     function prop() {
@@ -974,7 +1003,7 @@
       if (bt && up.PE) w(up.PE, `${bt.id}:tPE0`, "PE");
       if (btt && up.PE) { w(up.PE, `${btt.id}:tPE0`, "PE"); ti = 0; }
       const neutro = () => (bn ? `${bn.id}:bN${ni++ % modOf(bn)}` : dsb ? `${dsb.id}:bN${ni++ % DIST_N}` : up.N), tierra = () => (bt ? `${bt.id}:bPE${ti++ % modOf(bt)}` : btt ? `${btt.id}:bPE${2 + ti++ % 13}` : up.PE);
-      rail.filter(o => ["voltimetro", "piloto", "monitor", "detfase", "dps", "fuente"].includes(o.k)).forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); }));
+      rail.filter(o => ["voltimetro", "piloto", "monitor", "detfase", "testigo", "testigom", "testigod", "dps", "fuente"].includes(o.k)).forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); }));
       const ramas = rail.filter(o => ["termo", "fusible", "guardamotor", "contactor"].includes(o.k)), tieneN = {};
       ramas.forEach(o => polosDe(o).forEach(tp => { const o2 = tp === "N" ? neutro() : up[tp]; if (o2) w(o2, `${o.id}:t${tp}`, tp); if (tp === "N") tieneN[o.id] = 1; }));
       f.items.filter(o => o.z === "c").forEach((c, i) => {
@@ -1027,7 +1056,7 @@
       const ia = a.split(":")[0], ib = b.split(":")[0], ka = (f.items.find(o => o.id === ia) || {}).k;
       if (a === b || (ia === ib && CLS[ka] !== "junc")) return aviso("Unilo con otro dispositivo");
       if (f.cables.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a))) return;
-      const T = tipoDe(a) === "X" ? tipoDe(b) : tipoDe(a); f.cables.push({ id: uid(), a, b, color: COLOR_AUTO[T] || "gris" }); selC = null; todo();
+      const T = tipoDe(a) === "X" ? tipoDe(b) : tipoDe(a); f.cables.push({ id: uid(), a, b, color: COLOR_AUTO[T] || "gris" }); selC = null; ABIERTOS.clear(); todo();
     }
     const NS = "http://www.w3.org/2000/svg", capturar = e => { try { svg.setPointerCapture(e.pointerId); } catch (x) { } };
     function dibujarMarco() {
@@ -1045,6 +1074,9 @@
       const mas = e.target.closest(".fr-mas");
       if (mas && modo === "armar") { e.preventDefault(); const [r, x] = mas.dataset.mas.split(":").map(Number); if (previa) { previa = null; pintar(); } abrirMenu(r, x, e.clientX, e.clientY); return; }
       const term = e.target.closest(".fr-term");
+      if (term && modo === "armar") { const oid = term.dataset.term.split(":")[0], o = f.items.find(q => q.id === oid);
+        if (o && CLS[o.k] === "tap" && polosDe(o).length >= 2 && modOf(o) * M / polosDe(o).length < 12 && !ABIERTOS.has(oid)) { e.preventDefault(); ABIERTOS.add(oid); pintar(); aviso("Bornes desplegados: elegí uno"); return; } }
+      if (!term && ABIERTOS.size && !previa) { ABIERTOS.clear(); pintar(); }
       if (term && modo === "armar") { const id = term.dataset.term; if (!previa) { previa = id; pintar(); } else { const a = previa; previa = null; crearCable(a, id); } return; }
       const cab = e.target.closest("[data-cable]");
       if (cab && modo === "armar") { selC = cab.dataset.cable; sel = null; multi = new Set(); prop(); pintar(); return; }
@@ -1089,14 +1121,39 @@
       if (a.mov && a.ok && (a.d.f || a.d.x)) { a.grupo.forEach(q => { q.it.f = q.f + a.d.f; q.it.x = q.x + a.d.x; }); todo(); }
       else { if (!a.mov && a.antes) { multi = new Set([a.it.id]); sel = a.it.id; prop(); } pintar(); }
     };
+    /* Etiqueta flotante junto al mouse: qué es cada conector y de qué circuito es el cable */
+    const tip = document.createElement("div"); tip.className = "fr-ttip"; tip.hidden = true; document.body.appendChild(tip);
+    const TIPN = { L1: "Fase 1 (L1)", L2: "Fase 2 (L2)", L3: "Fase 3 (L3)", N: "Neutro (N)", PE: "Tierra (PE)", X: "Borne" };
+    let tipId = "";
+    const textoTip = (id, esCable) => {
+      if (esCable) { const c = f.cables.find(x => x.id === id); if (!c) return ""; const T = tipoDe(c.a) === "X" ? tipoDe(c.b) : tipoDe(c.a), cn = circuitos(f), k = cn.de.get(c.id), inf = k && cn.info.get(k), col = (COLORES[c.color || COLOR_AUTO[T] || "gris"] || ["Gris"])[0];
+        return `<b>Cable ${inf ? "C" + inf.n : ""}${inf && inf.o.rot ? " · " + esc(inf.o.rot) : ""}</b><br>${TIPN[T] || "Cable"} · ${col}`; }
+      const T = tipoDe(id), o = f.items.find(q => q.id === id.split(":")[0]); if (!o) return "";
+      const dev = o.z ? K[o.k].n : K[o.k].d(o.p), lado = (/:([tb])/.exec(id) || [])[1], cab = f.cables.find(c => c.a === id || c.b === id);
+      let cir = "Sin cable"; if (cab) { const cn = circuitos(f), k = cn.de.get(cab.id), inf = k && cn.info.get(k); cir = "Cable" + (inf ? " C" + inf.n + (inf.o.rot ? " · " + esc(inf.o.rot) : "") : " conectado"); }
+      return `<b>${TIPN[T] || "Borne"}</b><br>${esc(dev)}${o.z ? "" : lado === "t" ? " · entrada" : " · salida"}<br><span style="opacity:.75">${cir}</span>`;
+    };
+    svg.addEventListener("pointermove", e => {
+      if (!document.body.contains(el)) { tip.remove(); return; }
+      if (arrastre || marco || e.buttons) { tip.hidden = true; return; }
+      const t1 = e.target.closest && e.target.closest(".fr-term"), c1 = !t1 && e.target.closest && e.target.closest("[data-cable]");
+      const id = t1 ? t1.dataset.term : c1 ? c1.dataset.cable : "";
+      if (!id) { tip.hidden = true; tipId = ""; return; }
+      if (id !== tipId) { tipId = id; tip.innerHTML = textoTip(id, !!c1); }
+      tip.hidden = !tip.innerHTML; const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 16) + "px"; tip.style.top = Math.min(innerHeight - h - 8, e.clientY + 18) + "px";
+    });
+    svg.addEventListener("pointerleave", () => { tip.hidden = true; tipId = ""; });
     svg.addEventListener("pointerup", soltar); svg.addEventListener("pointercancel", soltar);
     document.addEventListener("keydown", function h(e) {
       if (!document.body.contains(el)) return document.removeEventListener("keydown", h);
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (e.key === "Escape" && menu) { cerrarMenu(); return; }
+      if (e.key === "Escape" && (zt || mano)) { zt = 0; mano = false; cursorHerr(); pintarRail(); return; }
       if (e.key === "Escape") { if (previa) { previa = null; pintar(); } else if (multi.size || selC) { multi = new Set(); sel = null; selC = null; pintar(); prop(); panelSim(); } return; }
       if (!ctrl && !e.altKey && k === "h") { alternarMano(); return; }
+      if (!ctrl && !e.altKey && k === "z") { alternarZoom(e.shiftKey ? -1 : 1); return; }
       if (!ctrl && !e.altKey && k === "s") { cambiarModo("sim"); return; }
       if (!ctrl && !e.altKey && k === "a") { cambiarModo("armar"); return; }
       if (modo !== "armar") return;

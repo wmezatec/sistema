@@ -123,6 +123,20 @@ Cambios hechos en la sesión del 28 al 29/10/2026. Todo está en `index.html`, s
 - Ficha del cliente → Anotar: el cuadro de texto es un tercio más alto, Adjuntar y Anotar quedan alineados con el mismo alto y Anotar es amarillo (color de marca).
 - Multimedia: los archivos que no son fotos ni videos (PDF, Word, Excel y otros) se ven como una hoja con su etiqueta de tipo (PDF rojo, DOCX azul, XLSX verde) y el nombre debajo, en vez del nombre subrayado suelto.
 - Multimedia: para borrar un archivo subido ahora hay un tacho de basura (botón redondo blanco con ícono rojo) en lugar de la ×.
+- Celular, menú ☰: ordenado en categorías desplegables (Clientes y ventas, Trabajo, Dinero, Equipo) debajo de Hoy y Agenda; se abre sola la categoría de la pantalla actual y recuerda cuáles dejaste abiertas. Íconos y textos alineados todos igual.
+- Celular, ficha del cliente: Enviar mensaje pasó a ser un botón de WhatsApp que abre directo el chat del cliente, sin mensaje ni panel; queda en el mismo renglón que + Nuevo y la etapa. El botón de tres puntos mide lo mismo que la lupa y el +.
+- Buscador: la etiqueta del tipo (PRESUPUESTO, TRABAJO…) ya no se pisa con el título del resultado.
+- Tableros: nuevo componente **Testigo de fase trifásico** (ojo de buey, 1 módulo, tres pilotos L1-L2-L3 rojo, verde y azul; se apagan si falta la fase). Está en Medición → Instrumentos y se puede cablear con ⚡.
+- Tablero "Obra Gaboto · Juli" armado desde la foto, solo con los componentes y sin cables: bornera de tierra, térmica tetrapolar C40, testigo de fase, dos diferenciales bipolares 40 A / 30 mA, térmica bipolar C32 y una segunda fila con cinco bipolares (C16, C16, C25, C16, C16). Se crea una sola vez al abrir el sistema (si se borra no vuelve).
+- Menú lateral en la PC: el mismo orden por categorías desplegables que en el celular (Hoy y Agenda arriba; Clientes y ventas, Trabajo, Dinero y Equipo desplegables; recuerda cuáles quedaron abiertas). El botón Más ya no hace falta. Con el menú contraído también se ordena por categorías: cada una es una barrita con flechita (el nombre aparece al pasar el mouse) que despliega sus íconos.
+- Papelera: ahora también recibe los archivos multimedia que se borran (desde la pestaña Multimedia del cliente y desde las órdenes de trabajo). Quedan 10 días, se pueden restaurar donde estaban o eliminar ya; el archivo recién se borra de la nube cuando se elimina de la papelera.
+- Configuración: se sacó el botón Borrar datos de ejemplo.
+- Menú por categorías: cada categoría (Clientes y ventas, Trabajo, Dinero, Equipo) tiene su ícono propio, también con el menú retraído.
+- Tableros: la barra de herramientas del costado es apenas más compacta (botones de 36 px y 3 px de espacio entre ellos, y algo más bajos en pantallas bajas) para que entren todas sin scroll.
+- Tableros: al pasar el mouse por un conector aparece una etiqueta flotante junto al puntero con qué es (fase 1/2/3, neutro, tierra), de qué aparato y si es entrada o salida, y a qué circuito va su cable. Sobre un cable muestra su número de circuito, el rótulo y el color.
+- Tableros: herramienta lupa con el teclado. Z la activa: clic acerca y Shift + clic aleja. Shift + Z la activa al revés: clic aleja y Shift + clic acerca. Esc o la misma tecla la desactiva; el cursor cambia a lupa (más o menos) y los botones de acercar y alejar quedan marcados mientras está activa.
+- Tableros: los testigos de fase se despliegan. Al tocar un borne de un aparato angosto (testigo trifásico, monofásico, digital) los bornes se abren en abanico por encima del aparato para poder elegir uno y unir el cable; se cierran al unir el cable o al tocar afuera.
+- Tableros, componentes nuevos (Medición → Instrumentos): **Testigo de fase monofásico** (1 módulo, un piloto L-N) y **Testigo digital monofásico (tester)** (1 módulo, display con la tensión; en la simulación muestra 220 o 0).
 
 ## Pendientes
 Ver `pendientes.md`.
